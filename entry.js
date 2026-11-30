@@ -1,0 +1,28 @@
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import TurndownService from 'turndown';
+import { marked } from 'marked';
+import DOMPurify from 'dompurify';
+
+window.TurndownService = TurndownService;
+window.marked = marked;
+window.DOMPurify = DOMPurify;
+
+window.Note2MDNative = {
+  async saveAndShareText(fileName, content) {
+    const result = await Filesystem.writeFile({
+      path: fileName,
+      data: content,
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8
+    });
+    await Share.share({
+      title: 'Respaldo de Note2MD',
+      text: 'Guarda este archivo para conservar una copia de tus notas.',
+      files: [result.uri],
+      dialogTitle: 'Guardar respaldo de Note2MD'
+    });
+  }
+};
+
+await import('./app.js');

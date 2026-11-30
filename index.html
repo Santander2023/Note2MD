@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="midnight">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Note2MD</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+
+</head>
+<body>
+  <!-- Toast dinámico para notificaciones -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Overlay oscuro para menús deslizables -->
+  <div id="backdrop" class="backdrop hidden"></div>
+
+  <!-- Drawer lateral de Notas y Ajustes -->
+  <aside id="drawer" class="drawer">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <span class="logo-pulse">⚡</span>
+        <div>
+          <h2>Note2MD</h2>
+          <small>Notas Markdown</small>
+        </div>
+      </div>
+      <button id="btn-close-drawer" class="circle-btn">✕</button>
+    </div>
+
+    <div class="drawer-search">
+      <input type="search" id="search-notes" placeholder="🔍 Buscar en tus notas..." />
+    </div>
+
+    <div class="drawer-actions-row">
+      <button id="btn-new-note" class="btn primary flex-1">+ Nueva Nota</button>
+      <label class="btn secondary icon-only" title="Importar .md">
+        📥
+        <input type="file" id="file-import" accept=".md,.txt,.markdown" hidden />
+      </label>
+    </div>
+    <div class="drawer-actions-row backup-actions">
+      <button id="btn-backup-export" class="btn secondary flex-1" type="button">⬆ Respaldo</button>
+      <label class="btn secondary flex-1" for="file-backup-import">⬇ Restaurar</label>
+      <input type="file" id="file-backup-import" accept=".json,application/json" hidden />
+    </div>
+
+    <div class="section-label">TUS DOCUMENTOS</div>
+    <ul id="notes-list" class="notes-list"></ul>
+
+    <div class="drawer-footer">
+      <div class="setting-row">
+        <span>🎨 Tema visual</span>
+        <select id="theme-select" class="pill-select">
+          <option value="midnight">🌑 Midnight</option>
+          <option value="dracula">🧛 Dracula</option>
+          <option value="sepia">📜 Sepia</option>
+          <option value="matrix">🟢 Matrix</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>⏱️ Enfoque Pomodoro</span>
+        <button id="btn-focus-timer" class="pill-select">25:00 ▶</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Barra superior móvil compacta -->
+  <header class="mobile-header">
+    <button id="btn-open-drawer" class="icon-btn" aria-label="Menú">
+      <span class="hamburger"></span>
+    </button>
+
+    <div class="header-title-wrap">
+      <input type="text" id="note-title" class="note-title-input" placeholder="Título de la nota..." />
+      <div class="meta-micro">
+        <span id="save-badge" class="dot-online">● Guardado</span>
+        <span>•</span>
+        <span id="stat-words">0 pal.</span>
+        <span>•</span>
+        <span id="stat-size">0 B</span>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <button id="btn-open-tools" class="icon-btn glow-btn" title="Herramientas IA y Traducción">✨</button>
+      <button id="btn-share" class="icon-btn" title="Compartir">📤</button>
+    </div>
+  </header>
+
+  <!-- Carrusel táctil de vistas (Deslizable con el dedo) -->
+  <main class="swipe-viewport" id="swipe-viewport">
+    <div class="swipe-track" id="swipe-track">
+      
+      <!-- VISTA 1: EDITOR VISUAL -->
+      <section class="view-page" data-index="0">
+        <div id="editor" class="editor" contenteditable="true" spellcheck="true"></div>
+      </section>
+
+      <!-- VISTA 2: CÓDIGO MARKDOWN -->
+      <section class="view-page" data-index="1">
+        <div class="code-topbar">
+          <span class="lang-chip" id="detected-lang">MARKDOWN • ES</span>
+          <div class="code-btns">
+            <button id="btn-copy" class="chip-btn">📋 Copiar</button>
+            <button id="btn-download" class="chip-btn primary">⬇ .md</button>
+          </div>
+        </div>
+        <textarea id="markdown-output" readonly></textarea>
+      </section>
+
+      <!-- VISTA 3: VISTA RENDERIZADA -->
+      <section class="view-page" data-index="2">
+        <div id="rendered-preview" class="rendered-view"></div>
+      </section>
+
+      <!-- VISTA 4: RAYOS-X & ANALYTICS -->
+      <section class="view-page" data-index="3">
+        <div id="insights-view" class="insights-view"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Barra rápida de formato sobre el teclado -->
+  <div class="format-strip" id="format-strip">
+    <button type="button" data-cmd="formatBlock" data-val="H1">H1</button>
+    <button type="button" data-cmd="formatBlock" data-val="H2">H2</button>
+    <button type="button" data-cmd="bold"><b>B</b></button>
+    <button type="button" data-cmd="italic"><i>I</i></button>
+    <button type="button" data-cmd="insertUnorderedList">• Lista</button>
+    <button type="button" id="quick-task">☑️</button>
+    <button type="button" id="quick-code">💻</button>
+    <button type="button" id="btn-voice" class="voice-chip">🎙️</button>
+  </div>
+
+  <!-- Botón Flotante (FAB) para insertar bloques dinámicos -->
+  <button id="fab-insert" class="fab" aria-label="Insertar bloque">⚡</button>
+
+  <!-- Bottom Sheet (Menú inferior deslizable estilo Android) -->
+  <div id="bottom-sheet" class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    
+    <!-- Contenido dinámico del Bottom Sheet -->
+    <div id="sheet-insert-content" class="sheet-body">
+      <h3>Insertar Bloque Rápido</h3>
+      <div class="grid-actions">
+        <button class="tile-btn" data-action="h1"><span>📌</span><b>Título H1</b></button>
+        <button class="tile-btn" data-action="h2"><span>📎</span><b>Subtítulo</b></button>
+        <button class="tile-btn" data-action="task"><span>☑️</span><b>Tarea</b></button>
+        <button class="tile-btn" data-action="code"><span>💻</span><b>Código</b></button>
+        <button class="tile-btn" data-action="table"><span>📊</span><b>Tabla</b></button>
+        <button class="tile-btn" data-action="quote"><span>❝</span><b>Cita</b></button>
+        <button class="tile-btn" data-action="date"><span>📅</span><b>Fecha</b></button>
+        <button class="tile-btn" data-action="toc"><span>📑</span><b>Índice</b></button>
+      </div>
+    </div>
+
+    <div id="sheet-tools-content" class="sheet-body hidden">
+      <h3>Herramientas Inteligentes</h3>
+      
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span>🌐 Traductor Instantáneo MD</span>
+        </div>
+        <div class="translate-row">
+          <select id="target-lang" class="full-select">
+            <option value="en">🇺🇸 Inglés (English)</option>
+            <option value="pt">🇧🇷 Portugués (Português)</option>
+            <option value="es">🇪🇸 Español</option>
+          </select>
+          <button id="btn-translate" class="btn primary">Traducir</button>
+        </div>
+      </div>
+
+      <div class="tool-list">
+        <button id="btn-extract-tasks" class="list-action-btn">
+          <span>🎯</span>
+          <div>
+            <b>Extraer solo tareas pendientes</b>
+            <small>Filtra los checkboxes [ ] en un Markdown limpio</small>
+          </div>
+        </button>
+        <button id="btn-zen" class="list-action-btn">
+          <span>🧘</span>
+          <div>
+            <b>Activar Modo Zen</b>
+            <small>Oculta barras para escribir a pantalla completa</small>
+          </div>
+        </button>
+        <button id="btn-download-alt" class="list-action-btn">
+          <span>💾</span>
+          <div>
+            <b>Descargar archivo .md</b>
+            <small>Guarda el documento en la memoria del teléfono</small>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Botón flotante para salir de Modo Zen -->
+  <button id="btn-exit-zen" class="exit-zen hidden">✕ Salir Zen</button>
+
+  <!-- Barra de navegación inferior nativa -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="0">
+      <span class="nav-icon">✍️</span>
+      <span class="nav-label">Escribir</span>
+    </button>
+    <button class="nav-item" data-tab="1">
+      <span class="nav-icon">⚡</span>
+      <span class="nav-label">Markdown</span>
+    </button>
+    <button class="nav-item" data-tab="2">
+      <span class="nav-icon">👁️</span>
+      <span class="nav-label">Vista</span>
+    </button>
+    <button class="nav-item" data-tab="3">
+      <span class="nav-icon">🧠</span>
+      <span class="nav-label">Rayos-X</span>
+    </button>
+    <div class="nav-indicator" id="nav-indicator"></div>
+  </nav>
+
+  <script type="module" src="app.bundle.js"></script>
+</body>
+</html>

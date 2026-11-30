@@ -1,0 +1,553 @@
+// Inicializar Turndown con soporte de checkboxes
+const turndownService = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-' });
+turndownService.addRule('taskList', {
+  filter: (node) => node.nodeName === 'LI' && node.querySelector('input[type="checkbox"]'),
+  replacement: (content, node) => {
+    const checked = node.querySelector('input[type="checkbox"]').checked;
+    return `${checked ? '- [x]' : '- [ ]'} ${content.replace(/^\s*/, '')}\n`;
+  }
+});
+
+// Estado de notas
+let notes = [];
+try {
+  const storedNotes = JSON.parse(localStorage.getItem('note2md_mobile_notes') || 'null');
+  notes = Array.isArray(storedNotes) ? storedNotes : [];
+} catch { notes = []; }
+if (!notes.length) notes = [
+  {
+    id: Date.now(),
+    title: 'Nota Móvil Dinámica',
+    content: `<h1>📱 Note2MD Mobile</h1>
+<p>Desliza el dedo hacia la <b>izquierda o derecha</b> para cambiar entre el editor, el código Markdown, la vista previa y los Rayos-X.</p>
+<ul>
+  <li><input type="checkbox" checked> Pulsa el botón flotante <b>⚡</b> para insertar bloques.</li>
+  <li><input type="checkbox"> Usa <b>✨</b> arriba para traducir al inglés o portugués.</li>
+  <li><input type="checkbox"> Toca <b>🎙️</b> para dictar con tu voz.</li>
+</ul>`,
+    updatedAt: 'Hoy'
+  }
+];
+let activeNoteId = notes[0].id;
+let currentTab = 0;
+
+// Elementos principales
+const swipeTrack = document.getElementById('swipe-track');
+const navIndicator = document.getElementById('nav-indicator');
+const navItems = document.querySelectorAll('.nav-item');
+const editor = document.getElementById('editor');
+const noteTitleInput = document.getElementById('note-title');
+const markdownOutput = document.getElementById('markdown-output');
+const renderedPreview = document.getElementById('rendered-preview');
+const insightsView = document.getElementById('insights-view');
+const drawer = document.getElementById('drawer');
+const bottomSheet = document.getElementById('bottom-sheet');
+const backdrop = document.getElementById('backdrop');
+
+// Feedback háptico ligero (vibración en Android) + Toast
+function vibrate(ms = 12) {
+  if (navigator.vibrate) navigator.vibrate(ms);
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>\"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char]));
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+// Navegación dinámica entre pestañas + Swipe táctil
+function goToTab(index) {
+  currentTab = Math.max(0, Math.min(3, index));
+  swipeTrack.style.transform = `translateX(-${currentTab * 25}%)`;
+  navIndicator.style.transform = `translateX(${currentTab * 100}%)`;
+  navItems.forEach((btn, i) => btn.classList.toggle('active', i === currentTab));
+  document.getElementById('format-strip').style.display = currentTab === 0 ? 'flex' : 'none';
+  vibrate(8);
+}
+
+navItems.forEach((btn) => {
+  btn.addEventListener('click', () => goToTab(Number(btn.dataset.tab)));
+});
+
+// Detección de gestos Swipe (deslizar con el dedo)
+let touchStartX = 0;
+let touchStartY = 0;
+const viewport = document.getElementById('swipe-viewport');
+
+viewport.addEventListener('touchstart', (e) => {
+  touchStartX = e.changedTouches[0].screenX;
+  touchStartY = e.changedTouches[0].screenY;
+}, { passive: true });
+
+viewport.addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].screenX - touchStartX;
+  const dy = e.changedTouches[0].screenY - touchStartY;
+  // Solo cambiar pestaña si el deslizamiento horizontal es claro
+  if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    if (dx < 0 && currentTab < 3) goToTab(currentTab + 1);
+    if (dx > 0 && currentTab > 0) goToTab(currentTab - 1);
+  }
+}, { passive: true });
+
+// Control de Drawer y Bottom Sheet
+function closeAllOverlays() {
+  drawer.classList.remove('open');
+  bottomSheet.classList.remove('open');
+  backdrop.classList.add('hidden');
+}
+
+backdrop.addEventListener('click', closeAllOverlays);
+
+document.getElementById('btn-open-drawer').addEventListener('click', () => {
+  vibrate();
+  drawer.classList.add('open');
+  backdrop.classList.remove('hidden');
+});
+document.getElementById('btn-close-drawer').addEventListener('click', closeAllOverlays);
+
+function openSheet(mode) {
+  vibrate();
+  document.getElementById('sheet-insert-content').classList.toggle('hidden', mode !== 'insert');
+  document.getElementById('sheet-tools-content').classList.toggle('hidden', mode !== 'tools');
+  bottomSheet.classList.add('open');
+  backdrop.classList.remove('hidden');
+}
+
+document.getElementById('fab-insert').addEventListener('click', () => openSheet('insert'));
+document.getElementById('btn-open-tools').addEventListener('click', () => openSheet('tools'));
+
+// Gestión de múltiples notas
+function saveNotes() {
+  localStorage.setItem('note2md_mobile_notes', JSON.stringify(notes));
+  document.getElementById('save-badge').textContent = '● Guardado';
+}
+
+function renderNotesList(filter = '') {
+  const list = document.getElementById('notes-list');
+  list.innerHTML = '';
+  notes
+    .filter((n) => n.title.toLowerCase().includes(filter.toLowerCase()))
+    .forEach((note) => {
+      const li = document.createElement('li');
+      li.className = `note-item ${note.id === activeNoteId ? 'active' : ''}`;
+      const details = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'note-item-title';
+      title.textContent = note.title || 'Sin título';
+      const date = document.createElement('div');
+      date.className = 'note-item-date';
+      date.textContent = note.updatedAt || '';
+      details.append(title, date);
+      li.appendChild(details);
+      if (notes.length > 1) {
+        const remove = document.createElement('button');
+        remove.className = 'delete-note-btn';
+        remove.type = 'button';
+        remove.textContent = '🗑️';
+        li.appendChild(remove);
+      }
+      li.addEventListener('click', (e) => {
+        if (e.target.closest('.delete-note-btn')) {
+          notes = notes.filter((n) => n.id !== note.id);
+          if (activeNoteId === note.id) activeNoteId = notes[0].id;
+          saveNotes();
+          selectNote(activeNoteId);
+          showToast('Nota eliminada');
+        } else {
+          selectNote(note.id);
+          closeAllOverlays();
+        }
+      });
+      list.appendChild(li);
+    });
+}
+
+function selectNote(id) {
+  activeNoteId = id;
+  const note = notes.find((n) => n.id === id);
+  if (!note) return;
+  noteTitleInput.value = note.title;
+  editor.innerHTML = DOMPurify.sanitize(note.content || '');
+  renderNotesList();
+  updateAll();
+}
+
+document.getElementById('btn-new-note').addEventListener('click', () => {
+  const newNote = {
+    id: Date.now(),
+    title: `Nota #${notes.length + 1}`,
+    content: '<p>Escribe aquí...</p>',
+    updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  };
+  notes.unshift(newNote);
+  saveNotes();
+  selectNote(newNote.id);
+  closeAllOverlays();
+  showToast('✨ Nueva nota creada');
+});
+
+document.getElementById('search-notes').addEventListener('input', (e) => renderNotesList(e.target.value));
+
+// Actualización en vivo
+function updateAll() {
+  const html = editor.innerHTML;
+  const md = turndownService.turndown(html);
+  markdownOutput.value = md;
+  renderedPreview.innerHTML = DOMPurify.sanitize(marked.parse(md));
+
+  const current = notes.find((n) => n.id === activeNoteId);
+  if (current) {
+    current.content = html;
+    current.title = noteTitleInput.value;
+    current.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    saveNotes();
+  }
+
+  // Estadísticas rápidas
+  const text = editor.innerText.trim();
+  const words = text ? text.split(/\s+/).length : 0;
+  const bytes = new Blob([md]).size;
+  document.getElementById('stat-words').textContent = `${words} pal.`;
+  document.getElementById('stat-size').textContent = `${bytes} B`;
+
+  // Rayos-X
+  const headings = (md.match(/^#{1,6}\s+.+/gm) || []).length;
+  const tasksDone = (md.match(/- \[x\]/gi) || []).length;
+  const tasksPending = (md.match(/- \[ \]/g) || []).length;
+  const readMin = Math.max(1, Math.ceil(words / 200));
+
+  const freq = {};
+  (text.toLowerCase().match(/\b[a-záéíóúñ]{4,}\b/g) || []).forEach((w) => (freq[w] = (freq[w] || 0) + 1));
+  const topWords = Object.entries(freq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([w, c]) => `<span class="keyword-pill">${escapeHTML(w)} (${c})</span>`)
+    .join(' ');
+
+  insightsView.innerHTML = `
+    <div class="insights-grid">
+      <div class="insight-card"><h4>Palabras</h4><p>${words}</p></div>
+      <div class="insight-card"><h4>Lectura Est.</h4><p>~${readMin} min</p></div>
+      <div class="insight-card"><h4>Pendientes</h4><p>${tasksPending}</p></div>
+      <div class="insight-card"><h4>Completadas</h4><p>${tasksDone}</p></div>
+    </div>
+    <div class="insight-card">
+      <h4>Palabras clave detectadas (${headings} secciones)</h4>
+      <div style="margin-top:0.6rem; display:flex; gap:0.4rem; flex-wrap:wrap;">
+        ${topWords || '<small style="color:var(--muted)">Escribe más para analizar...</small>'}
+      </div>
+    </div>
+  `;
+}
+
+editor.addEventListener('input', updateAll);
+editor.addEventListener('change', updateAll); // Para checkboxes marcados con el dedo
+noteTitleInput.addEventListener('input', () => {
+  updateAll();
+  renderNotesList();
+});
+
+// Barra rápida sobre teclado
+document.querySelectorAll('.format-strip button[data-cmd]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    vibrate();
+    document.execCommand(btn.dataset.cmd, false, btn.dataset.val || null);
+    editor.focus();
+    updateAll();
+  });
+});
+
+function insertBlock(html) {
+  editor.focus();
+  document.execCommand('insertHTML', false, html);
+  updateAll();
+}
+
+document.getElementById('quick-task').addEventListener('click', () => {
+  vibrate();
+  insertBlock('<ul><li><input type="checkbox"> Tarea pendiente</li></ul>');
+});
+
+document.getElementById('quick-code').addEventListener('click', () => {
+  vibrate();
+  insertBlock('<pre><code>// código aquí</code></pre><p><br></p>');
+});
+
+// Acciones del Bottom Sheet de Inserción
+document.querySelectorAll('.tile-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    vibrate(15);
+    const action = btn.dataset.action;
+    closeAllOverlays();
+    goToTab(0);
+    if (action === 'h1') document.execCommand('formatBlock', false, 'H1');
+    if (action === 'h2') document.execCommand('formatBlock', false, 'H2');
+    if (action === 'quote') document.execCommand('formatBlock', false, 'BLOCKQUOTE');
+    if (action === 'task') insertBlock('<ul><li><input type="checkbox"> Nueva tarea</li></ul>');
+    if (action === 'code') insertBlock('<pre><code>console.log("Note2MD");</code></pre><p><br></p>');
+    if (action === 'table') insertBlock('<table><tr><th>Item</th><th>Estado</th></tr><tr><td>A</td><td>OK</td></tr></table><p><br></p>');
+    if (action === 'date') insertBlock(`<b>📅 ${new Date().toLocaleDateString()}</b> `);
+    if (action === 'toc') {
+      const headings = editor.querySelectorAll('h1, h2');
+      if (!headings.length) return showToast('Agrega títulos H1 o H2 primero');
+      let toc = '<h2>📑 Índice</h2><ul>';
+      headings.forEach((h) => (toc += `<li>${escapeHTML(h.innerText)}</li>`));
+      toc += '</ul><hr>';
+      editor.innerHTML = toc + editor.innerHTML;
+      updateAll();
+      showToast('📑 Índice generado');
+    }
+  });
+});
+
+// Traductor instantáneo
+document.getElementById('btn-translate').addEventListener('click', async () => {
+  const lang = document.getElementById('target-lang').value;
+  const text = markdownOutput.value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('btn-translate');
+  btn.textContent = '...';
+  try {
+    const res = await fetch(
+      `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 500))}&langpair=es|${lang}`
+    );
+    const data = await res.json();
+    if (data.responseData?.translatedText) {
+      markdownOutput.value = data.responseData.translatedText;
+      renderedPreview.innerHTML = DOMPurify.sanitize(marked.parse(markdownOutput.value));
+      document.getElementById('detected-lang').textContent = `MARKDOWN • ${lang.toUpperCase()}`;
+      closeAllOverlays();
+      goToTab(1);
+      showToast(`🌐 Traducido a ${lang.toUpperCase()}`);
+    }
+  } catch {
+    showToast('Sin conexión para traducir');
+  } finally {
+    btn.textContent = 'Traducir';
+  }
+});
+
+// Extractor de tareas
+document.getElementById('btn-extract-tasks').addEventListener('click', () => {
+  const tasks = markdownOutput.value.match(/^- \[[ xX]\].+$/gm);
+  if (!tasks) return showToast('No hay tareas en esta nota');
+  markdownOutput.value = `# 🎯 Tareas Extraídas\n\n${tasks.join('\n')}`;
+  closeAllOverlays();
+  goToTab(1);
+  showToast('🎯 Tareas aisladas en Markdown');
+});
+
+// Modo Zen
+document.getElementById('btn-zen').addEventListener('click', () => {
+  closeAllOverlays();
+  goToTab(0);
+  document.body.classList.add('zen-mode');
+  document.getElementById('btn-exit-zen').classList.remove('hidden');
+});
+
+document.getElementById('btn-exit-zen').addEventListener('click', () => {
+  document.body.classList.remove('zen-mode');
+  document.getElementById('btn-exit-zen').classList.add('hidden');
+});
+
+// Dictado por voz
+const btnVoice = document.getElementById('btn-voice');
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SpeechRecognition) {
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'es-ES';
+  recognition.continuous = true;
+  let recording = false;
+
+  btnVoice.addEventListener('click', () => {
+    vibrate(20);
+    if (!recording) {
+      recognition.start();
+      recording = true;
+      btnVoice.classList.add('recording');
+      showToast('🎙️ Escuchando tu voz...');
+    } else {
+      recognition.stop();
+      recording = false;
+      btnVoice.classList.remove('recording');
+    }
+  });
+
+  recognition.onresult = (e) => {
+    const transcript = e.results[e.results.length - 1][0].transcript;
+    insertBlock(`<span>${escapeHTML(transcript)} </span>`);
+  };
+}
+
+// Temas visuales
+document.getElementById('theme-select').addEventListener('change', (e) => {
+  document.documentElement.setAttribute('data-theme', e.target.value);
+  localStorage.setItem('note2md_mobile_theme', e.target.value);
+  showToast('🎨 Tema actualizado');
+});
+
+// Temporizador Pomodoro
+let timer = null;
+let secs = 25 * 60;
+const btnTimer = document.getElementById('btn-focus-timer');
+btnTimer.addEventListener('click', () => {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+    secs = 25 * 60;
+    btnTimer.textContent = '25:00 ▶';
+    return;
+  }
+  showToast('⏱️ Temporizador de enfoque iniciado');
+  timer = setInterval(() => {
+    secs--;
+    const m = String(Math.floor(secs / 60)).padStart(2, '0');
+    const s = String(secs % 60).padStart(2, '0');
+    btnTimer.textContent = `${m}:${s} ⏸`;
+    if (secs <= 0) {
+      clearInterval(timer);
+      vibrate([200, 100, 200]);
+      showToast('🎉 ¡Sesión completada!');
+    }
+  }, 1000);
+});
+
+// Copiar, Descargar y Compartir nativo Android
+document.getElementById('btn-copy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText(markdownOutput.value);
+  vibrate();
+  showToast('📋 Markdown copiado');
+});
+
+function downloadMD() {
+  const blob = new Blob([markdownOutput.value], { type: 'text/markdown;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const slug = (noteTitleInput.value || 'nota').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  a.download = `${slug}.md`;
+  a.click();
+  showToast(`⬇ Descargado ${slug}.md`);
+}
+
+document.getElementById('btn-download').addEventListener('click', downloadMD);
+document.getElementById('btn-download-alt').addEventListener('click', () => {
+  closeAllOverlays();
+  downloadMD();
+});
+
+document.getElementById('btn-share').addEventListener('click', async () => {
+  vibrate();
+  if (navigator.share) {
+    await navigator.share({
+      title: noteTitleInput.value,
+      text: markdownOutput.value
+    });
+  } else {
+    await navigator.clipboard.writeText(markdownOutput.value);
+    showToast('📤 Copiado listo para pegar en WhatsApp');
+  }
+});
+
+// Respaldo completo de notas (JSON) para guardar o mover a otro dispositivo.
+async function exportBackup() {
+  const payload = JSON.stringify({
+    app: 'Note2MD',
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    theme: localStorage.getItem('note2md_mobile_theme') || 'midnight',
+    notes
+  }, null, 2);
+  const fileName = `note2md-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+  try {
+    if (window.Note2MDNative?.saveAndShareText) {
+      await window.Note2MDNative.saveAndShareText(fileName, payload);
+      showToast('Respaldo preparado para guardar');
+      return;
+    }
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast('Respaldo descargado');
+  } catch (error) {
+    console.error(error);
+    showToast('No se pudo crear el respaldo');
+  }
+}
+
+document.getElementById('btn-backup-export').addEventListener('click', exportBackup);
+document.getElementById('file-backup-import').addEventListener('change', (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const backup = JSON.parse(String(reader.result || ''));
+      if (!backup || !Array.isArray(backup.notes) || !backup.notes.every((n) => n && typeof n.title === 'string' && typeof n.content === 'string')) {
+        throw new Error('Formato de respaldo no válido');
+      }
+      if (!window.confirm(`Se reemplazarán tus notas actuales por ${backup.notes.length} notas del respaldo. ¿Continuar?`)) return;
+      notes = backup.notes.map((note, index) => ({
+        id: note.id ?? (Date.now() + index),
+        title: note.title,
+        content: DOMPurify.sanitize(note.content),
+        updatedAt: note.updatedAt || 'Restaurado'
+      }));
+      if (!notes.length) notes = [{ id: Date.now(), title: 'Mi primera nota', content: '<p>Escribe aquí...</p>', updatedAt: 'Restaurado' }];
+      activeNoteId = notes[0].id;
+      if (['midnight', 'dracula', 'sepia', 'matrix'].includes(backup.theme)) {
+        localStorage.setItem('note2md_mobile_theme', backup.theme);
+        document.documentElement.setAttribute('data-theme', backup.theme);
+        document.getElementById('theme-select').value = backup.theme;
+      }
+      saveNotes();
+      selectNote(activeNoteId);
+      closeAllOverlays();
+      showToast('Respaldo restaurado correctamente');
+    } catch (error) {
+      console.error(error);
+      showToast('El archivo de respaldo no es válido');
+    } finally {
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+});
+
+// Importar .md
+document.getElementById('file-import').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const newNote = {
+      id: Date.now(),
+      title: file.name.replace(/\.(md|txt|markdown)$/i, ''),
+      content: DOMPurify.sanitize(marked.parse(ev.target.result)),
+      updatedAt: 'Importado'
+    };
+    notes.unshift(newNote);
+    saveNotes();
+    selectNote(newNote.id);
+    closeAllOverlays();
+    showToast('📥 Archivo importado');
+  };
+  reader.readAsText(file);
+});
+
+// Cargar tema e iniciar
+const savedTheme = localStorage.getItem('note2md_mobile_theme');
+if (savedTheme) {
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.getElementById('theme-select').value = savedTheme;
+}
+selectNote(activeNoteId);
