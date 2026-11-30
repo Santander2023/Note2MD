@@ -4,7 +4,7 @@
   "private": true,
   "description": "Note2MD - editor Markdown móvil para Android",
   "scripts": {
-    "build": "node scripts/build-web.mjs && esbuild entry.js --bundle --format=iife --target=es2022 --outfile=www/app.bundle.js",
+    "build": "node scripts/build-web.mjs && esbuild entry.js --bundle --format=esm --target=es2022 --outfile=www/app.bundle.js",
     "cap:sync": "cap sync android",
     "android:debug": "npm run build && cap sync android && cd android && ./gradlew assembleDebug"
   },
