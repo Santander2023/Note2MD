@@ -127,44 +127,96 @@ function saveNotes() {
   document.getElementById('save-badge').textContent = '● Guardado';
 }
 
-function renderNotesList(filter = '') {
+function renderNotesList(filter = document.getElementById('search-notes')?.value || '') {
   const list = document.getElementById('notes-list');
+  const folderFilter = document.getElementById('folder-filter')?.value || '';
+  const query = filter.trim().toLocaleLowerCase();
   list.innerHTML = '';
-  notes
-    .filter((n) => n.title.toLowerCase().includes(filter.toLowerCase()))
-    .forEach((note) => {
-      const li = document.createElement('li');
-      li.className = `note-item ${note.id === activeNoteId ? 'active' : ''}`;
-      const details = document.createElement('div');
-      const title = document.createElement('div');
-      title.className = 'note-item-title';
-      title.textContent = note.title || 'Sin título';
-      const date = document.createElement('div');
-      date.className = 'note-item-date';
-      date.textContent = note.updatedAt || '';
-      details.append(title, date);
-      li.appendChild(details);
-      if (notes.length > 1) {
-        const remove = document.createElement('button');
-        remove.className = 'delete-note-btn';
-        remove.type = 'button';
-        remove.textContent = '🗑️';
-        li.appendChild(remove);
-      }
-      li.addEventListener('click', (e) => {
-        if (e.target.closest('.delete-note-btn')) {
-          notes = notes.filter((n) => n.id !== note.id);
-          if (activeNoteId === note.id) activeNoteId = notes[0].id;
-          saveNotes();
-          selectNote(activeNoteId);
-          showToast('Nota eliminada');
-        } else {
-          selectNote(note.id);
-          closeAllOverlays();
-        }
-      });
-      list.appendChild(li);
+  const folders = [...new Set(notes.map((n) => n.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const folderSelect = document.getElementById('folder-filter');
+  if (folderSelect) {
+    const previous = folderSelect.value;
+    folderSelect.innerHTML = '<option value="">Todas las carpetas</option>' +
+      folders.map((folder) => `<option value="${escapeHTML(folder)}">${escapeHTML(folder)}</option>`).join('');
+    folderSelect.value = folders.includes(previous) ? previous : '';
+  }
+  const visibleNotes = notes.filter((note) => {
+    const contentText = document.createElement('div');
+    contentText.innerHTML = note.content || '';
+    const matches = `${note.title || ''} ${contentText.textContent || ''}`.toLocaleLowerCase().includes(query);
+    return matches && (!folderFilter || (note.folder || '') === folderFilter);
+  });
+  visibleNotes.forEach((note) => {
+    const li = document.createElement('li');
+    li.className = `note-item ${note.id === activeNoteId ? 'active' : ''}`;
+    const details = document.createElement('div');
+    details.className = 'note-item-details';
+    const title = document.createElement('div');
+    title.className = 'note-item-title';
+    title.textContent = `${note.favorite ? '★ ' : ''}${note.title || 'Sin título'}`;
+    const date = document.createElement('div');
+    date.className = 'note-item-date';
+    date.textContent = [note.folder || 'Sin carpeta', note.updatedAt || ''].filter(Boolean).join(' · ');
+    details.append(title, date);
+    li.appendChild(details);
+
+    const actions = document.createElement('div');
+    actions.className = 'note-item-actions';
+    const favorite = document.createElement('button');
+    favorite.className = 'note-action-btn favorite-note-btn';
+    favorite.type = 'button';
+    favorite.textContent = note.favorite ? '★' : '☆';
+    favorite.setAttribute('aria-label', note.favorite ? 'Quitar de favoritos' : 'Marcar favorito');
+    favorite.addEventListener('click', (event) => {
+      event.stopPropagation();
+      note.favorite = !note.favorite;
+      saveNotes();
+      renderNotesList();
     });
+    const folder = document.createElement('select');
+    folder.className = 'note-folder-select';
+    folder.setAttribute('aria-label', 'Carpeta de la nota');
+    folder.innerHTML = '<option value="">Sin carpeta</option>' +
+      folders.map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('');
+    folder.value = note.folder || '';
+    folder.addEventListener('click', (event) => event.stopPropagation());
+    folder.addEventListener('change', (event) => {
+      note.folder = event.target.value;
+      saveNotes();
+      renderNotesList();
+    });
+    actions.append(favorite, folder);
+    if (notes.length > 1) {
+      const remove = document.createElement('button');
+      remove.className = 'note-action-btn delete-note-btn';
+      remove.type = 'button';
+      remove.textContent = '🗑️';
+      remove.setAttribute('aria-label', 'Eliminar nota');
+      actions.appendChild(remove);
+    }
+    li.appendChild(actions);
+    li.addEventListener('click', (event) => {
+      if (event.target.closest('.delete-note-btn')) {
+        if (!confirm(`¿Eliminar "${note.title || 'Sin título'}"?`)) return;
+        notes = notes.filter((n) => n.id !== note.id);
+        if (activeNoteId === note.id) activeNoteId = notes[0]?.id;
+        saveNotes();
+        if (activeNoteId != null) selectNote(activeNoteId);
+        else renderNotesList();
+        showToast('Nota eliminada');
+      } else if (!event.target.closest('.note-item-actions')) {
+        selectNote(note.id);
+        closeAllOverlays();
+      }
+    });
+    list.appendChild(li);
+  });
+  if (!visibleNotes.length) {
+    const empty = document.createElement('li');
+    empty.className = 'notes-empty';
+    empty.textContent = query ? 'No se encontraron documentos' : 'No hay documentos en esta carpeta';
+    list.appendChild(empty);
+  }
 }
 
 function selectNote(id) {
@@ -181,6 +233,8 @@ document.getElementById('btn-new-note').addEventListener('click', () => {
   const newNote = {
     id: Date.now(),
     title: `Nota #${notes.length + 1}`,
+    folder: '',
+    favorite: false,
     content: '<p>Escribe aquí...</p>',
     updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   };
@@ -192,6 +246,22 @@ document.getElementById('btn-new-note').addEventListener('click', () => {
 });
 
 document.getElementById('search-notes').addEventListener('input', (e) => renderNotesList(e.target.value));
+document.getElementById('folder-filter').addEventListener('change', () => renderNotesList());
+document.getElementById('btn-new-folder').addEventListener('click', () => {
+  const name = prompt('Nombre de la nueva carpeta:');
+  if (!name || !name.trim()) return;
+  const folder = name.trim().slice(0, 40);
+  if (notes.some((note) => note.folder === folder)) {
+    document.getElementById('folder-filter').value = folder;
+    renderNotesList();
+    return showToast('Esa carpeta ya existe');
+  }
+  const current = notes.find((note) => note.id === activeNoteId);
+  if (current) current.folder = folder;
+  saveNotes();
+  renderNotesList();
+  showToast(`Carpeta "${folder}" creada`);
+});
 
 // Actualización en vivo
 function updateAll() {
@@ -425,6 +495,18 @@ document.getElementById('btn-copy').addEventListener('click', async () => {
   showToast('📋 Markdown copiado');
 });
 
+function downloadText() {
+  const text = editor.innerText || '';
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const slug = (noteTitleInput.value || 'nota').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  a.download = `${slug}.txt`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast(`⬇ Descargado ${slug}.txt`);
+}
+
 function downloadMD() {
   const blob = new Blob([markdownOutput.value], { type: 'text/markdown;charset=utf-8' });
   const a = document.createElement('a');
@@ -436,6 +518,10 @@ function downloadMD() {
 }
 
 document.getElementById('btn-download').addEventListener('click', downloadMD);
+document.getElementById('btn-download-txt').addEventListener('click', () => {
+  closeAllOverlays();
+  downloadText();
+});
 document.getElementById('btn-download-alt').addEventListener('click', () => {
   closeAllOverlays();
   downloadMD();
@@ -500,6 +586,8 @@ document.getElementById('file-backup-import').addEventListener('change', (event)
         id: note.id ?? (Date.now() + index),
         title: note.title,
         content: DOMPurify.sanitize(note.content),
+        folder: typeof note.folder === 'string' ? note.folder : '',
+        favorite: Boolean(note.favorite),
         updatedAt: note.updatedAt || 'Restaurado'
       }));
       if (!notes.length) notes = [{ id: Date.now(), title: 'Mi primera nota', content: '<p>Escribe aquí...</p>', updatedAt: 'Restaurado' }];
@@ -529,10 +617,16 @@ document.getElementById('file-import').addEventListener('change', (e) => {
   if (!file) return;
   const reader = new FileReader();
   reader.onload = (ev) => {
+    const isText = /\.txt$/i.test(file.name);
+    const importedContent = isText
+      ? `<pre>${escapeHTML(ev.target.result)}</pre>`
+      : DOMPurify.sanitize(marked.parse(ev.target.result));
     const newNote = {
       id: Date.now(),
       title: file.name.replace(/\.(md|txt|markdown)$/i, ''),
-      content: DOMPurify.sanitize(marked.parse(ev.target.result)),
+      content: importedContent,
+      folder: '',
+      favorite: false,
       updatedAt: 'Importado'
     };
     notes.unshift(newNote);
