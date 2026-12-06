@@ -1,5 +1,6 @@
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { Browser } from '@capacitor/browser';
 import TurndownService from 'turndown';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
@@ -9,6 +10,7 @@ window.marked = marked;
 window.DOMPurify = DOMPurify;
 
 window.Note2MDNative = {
+  async openExternal(url) { await Browser.open({ url, presentationStyle: 'popover' }); },
   async saveAndShareText(fileName, content) {
     const result = await Filesystem.writeFile({
       path: fileName,
