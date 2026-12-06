@@ -48,7 +48,13 @@
       <input type="file" id="file-backup-import" accept=".json,application/json" hidden />
     </div>
 
-    <div class="section-label">TUS DOCUMENTOS</div>
+    <div class="documents-toolbar">
+      <div class="section-label">TUS DOCUMENTOS</div>
+      <button id="btn-new-folder" class="folder-add-btn" type="button">＋ Carpeta</button>
+    </div>
+    <select id="folder-filter" class="folder-filter" aria-label="Filtrar por carpeta">
+      <option value="">Todas las carpetas</option>
+    </select>
     <ul id="notes-list" class="notes-list"></ul>
 
     <div class="drawer-footer">
@@ -189,6 +195,13 @@
           <div>
             <b>Activar Modo Zen</b>
             <small>Oculta barras para escribir a pantalla completa</small>
+          </div>
+        </button>
+        <button id="btn-download-txt" class="list-action-btn">
+          <span>📄</span>
+          <div>
+            <b>Exportar archivo .txt</b>
+            <small>Guarda el texto sin formato Markdown</small>
           </div>
         </button>
         <button id="btn-download-alt" class="list-action-btn">
