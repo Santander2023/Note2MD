@@ -1,10 +1,14 @@
-/* Corrección de áreas seguras para el menú lateral en Android.
-   El contenido del drawer no debe quedar debajo de la barra de estado
-   ni de la navegación por gestos. */
+/* Corrección de áreas seguras Android/WebView.
+   Este archivo se copia explícitamente a www durante la compilación. */
+.drawer {
+  padding-top: max(env(safe-area-inset-top, 0px), 30px);
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
+}
+
 .drawer-header {
-  padding-top: calc(1rem + max(env(safe-area-inset-top, 0px), 24px));
+  padding-top: max(1rem, calc(env(safe-area-inset-top, 0px) + 16px), 48px);
 }
 
 .drawer-footer {
-  padding-bottom: calc(0.85rem + max(env(safe-area-inset-bottom, 0px), 16px));
+  padding-bottom: max(0.85rem, calc(env(safe-area-inset-bottom, 0px) + 12px), 20px);
 }
