@@ -638,6 +638,30 @@ document.getElementById('file-import').addEventListener('change', (e) => {
   reader.readAsText(file);
 });
 
+// Comprobar actualizaciones publicadas de forma segura desde GitHub Releases.
+document.getElementById('btn-check-update')?.addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Buscando...';
+  try {
+    const response = await fetch('https://api.github.com/repos/Santander2023/Note2MD/releases/tags/android-latest', {
+      headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('No hay una versión publicada o no se pudo consultar');
+    const release = await response.json();
+    const apk = (release.assets || []).find((asset) => asset.name === 'app-release.apk');
+    if (!apk) throw new Error('La versión todavía no tiene APK firmado');
+    const notesText = release.body ? `\\n\\nNovedades:\\n${release.body.slice(0, 700)}` : '';
+    if (!confirm(`Hay una versión disponible: ${release.name || release.tag_name}.${notesText}\\n\\nSe abrirá la descarga del APK. Después Android te pedirá confirmar la instalación. No desinstales la aplicación.`)) return;
+    if (window.Note2MDNative?.openExternal) await window.Note2MDNative.openExternal(apk.browser_download_url);
+    else window.open(apk.browser_download_url, '_blank', 'noopener');
+    showToast('Descarga iniciada. Instala la actualización sin desinstalar.');
+  } catch (error) {
+    console.error(error); showToast(error.message || 'No se pudo buscar actualizaciones');
+  } finally { button.disabled = false; button.textContent = originalText; }
+});
+
 // Cargar tema e iniciar
 const savedTheme = localStorage.getItem('note2md_mobile_theme');
 if (savedTheme) {
