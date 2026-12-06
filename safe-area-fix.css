@@ -1,0 +1,10 @@
+/* Corrección de áreas seguras para el menú lateral en Android.
+   El contenido del drawer no debe quedar debajo de la barra de estado
+   ni de la navegación por gestos. */
+.drawer-header {
+  padding-top: calc(1rem + max(env(safe-area-inset-top, 0px), 24px));
+}
+
+.drawer-footer {
+  padding-bottom: calc(0.85rem + max(env(safe-area-inset-bottom, 0px), 16px));
+}

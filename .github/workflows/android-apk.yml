@@ -3,6 +3,8 @@ name: Build Note2MD Android APK
 
 on:
   push:
+    branches: ['**']
+  pull_request:
     branches: [main, master]
     tags: ['v*']
   workflow_dispatch:
