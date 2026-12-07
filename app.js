@@ -1239,7 +1239,7 @@ document.getElementById('file-backup-import').addEventListener('change', (event)
       saveTrash(); saveVersions();
       if (!notes.length) notes = [{ id: Date.now(), title: 'Mi primera nota', content: '<p>Escribe aquí...</p>', updatedAt: 'Restaurado' }];
       activeNoteId = notes[0].id;
-      if (['midnight', 'dracula', 'sepia', 'matrix'].includes(backup.theme)) {
+      if (['midnight', 'dark', 'dracula', 'sepia', 'matrix'].includes(backup.theme)) {
         localStorage.setItem('note2md_mobile_theme', backup.theme);
         document.documentElement.setAttribute('data-theme', backup.theme);
         document.getElementById('theme-select').value = backup.theme;
