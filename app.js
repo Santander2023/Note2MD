@@ -254,6 +254,41 @@ document.getElementById('btn-open-tools').addEventListener('click', () => openSh
 
 saveAutomaticBackup(true);
 
+
+/* Nota diaria: una nota por fecha local, sin duplicados. */
+function getLocalDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+document.getElementById('btn-daily-note')?.addEventListener('click', () => {
+  const today = getLocalDateKey();
+  let daily = notes.find((note) => note.dailyDate === today);
+  if (!daily) {
+    const readableDate = new Date().toLocaleDateString('es', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    daily = {
+      id: Date.now(),
+      title: 'Diario · ' + readableDate,
+      dailyDate: today,
+      folderPath: 'Diario',
+      tags: ['diario'],
+      favorite: false,
+      content: '<h1>' + escapeHTML(readableDate) + '</h1><h2>Lo importante de hoy</h2><p><br></p><h2>Ideas y aprendizajes</h2><p><br></p><h2>Para mañana</h2><ul><li><input type="checkbox"> <span>Una cosa que quiero hacer</span></li></ul>',
+      updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    notes.unshift(daily);
+    saveNotes();
+    showToast('Tu nota diaria está lista');
+  } else {
+    showToast('Abriendo tu nota de hoy');
+  }
+  showingTrash = false;
+  selectNote(daily.id);
+  renderNotesList();
+  closeAllOverlays();
+});
+
 // Gestión de múltiples notas
 function saveNotes() {
   localStorage.setItem('note2md_mobile_notes', JSON.stringify(notes));
@@ -526,7 +561,14 @@ function updateAll() {
     .map(([w, c]) => `<span class="keyword-pill">${escapeHTML(w)} (${c})</span>`)
     .join(' ');
 
+  const wordGoal = Math.max(100, Number(localStorage.getItem('note2md_word_goal') || 500));
+  const goalProgress = Math.min(100, Math.round((words / wordGoal) * 100));
   insightsView.innerHTML = `
+    <div class="writing-goal">
+      <div class="writing-goal-head"><div><span>OBJETIVO DE ESCRITURA</span><strong>${words} / ${wordGoal} palabras</strong></div><button id="btn-set-word-goal" type="button">Cambiar</button></div>
+      <div class="writing-goal-track"><span style="width:${goalProgress}%"></span></div>
+      <small>${goalProgress >= 100 ? 'Objetivo alcanzado. Buen trabajo.' : 'Llevas el ' + goalProgress + '% de tu objetivo'}</small>
+    </div>
     <div class="insights-grid">
       <div class="insight-card"><h4>Palabras</h4><p>${words}</p></div>
       <div class="insight-card"><h4>Lectura Est.</h4><p>~${readMin} min</p></div>
@@ -540,6 +582,12 @@ function updateAll() {
       </div>
     </div>
   `;
+  document.getElementById('btn-set-word-goal')?.addEventListener('click', () => {
+    const next = Number(prompt('¿Cuántas palabras quieres como objetivo para esta nota?', String(wordGoal)));
+    if (!Number.isFinite(next) || next < 100 || next > 20000) return showToast('El objetivo debe estar entre 100 y 20.000 palabras');
+    localStorage.setItem('note2md_word_goal', String(Math.round(next)));
+    updateAll();
+  });
 }
 
 editor.addEventListener('input', updateAll);
@@ -823,7 +871,7 @@ document.getElementById('theme-select').addEventListener('change', (e) => {
 function applyPersonalization() {
   const root=document.documentElement;
   const fontSize=localStorage.getItem('note2md_font_size')||'16';
-  const accent=localStorage.getItem('note2md_accent_color')||'#7c83ff';
+  const accent=localStorage.getItem('note2md_accent_color')||'#91a88e';
   const lineHeight=localStorage.getItem('note2md_line_height')||'1.65';
   root.style.setProperty('--note-font-size',fontSize+'px');
   root.style.setProperty('--note-line-height',lineHeight);
