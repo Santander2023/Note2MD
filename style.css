@@ -1178,3 +1178,24 @@ body {
   overscroll-behavior-y:contain;
 }
 .sheet-body { padding-bottom:.25rem; }
+
+
+/* Calendario de notas */
+.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.calendar-head h3{margin:0;text-transform:capitalize}
+.calendar-head button{width:38px;height:38px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font-size:1.5rem}
+.calendar-weekdays,.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.35rem;text-align:center}
+.calendar-weekdays{margin-bottom:.45rem;color:var(--muted);font-size:.78rem;font-weight:700}
+.calendar-day,.calendar-empty{min-width:0;aspect-ratio:1;border-radius:10px}
+.calendar-day{border:1px solid transparent;background:var(--surface-2);color:var(--text);font:inherit;position:relative}
+.calendar-day.today{border-color:var(--primary)}
+.calendar-day.selected{background:var(--primary);color:#fff}
+.calendar-day.has-notes:after{content:"";position:absolute;bottom:4px;left:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--accent,#d6a84f)}
+.calendar-day.selected.has-notes:after{background:#fff}
+.calendar-day-notes{display:flex;flex-direction:column;gap:.55rem;margin-top:1rem;padding:.85rem;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)}
+.calendar-day-notes>strong{text-transform:capitalize}
+.calendar-day-notes>small{color:var(--muted)}
+.calendar-note-link{text-align:left;padding:.65rem .75rem;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)}
+.logo-pulse{position:relative;display:inline-block}
+.logo-pulse:after{content:"";position:absolute;width:19px;height:15px;right:-8px;top:-5px;background:#d92f35;clip-path:polygon(0 35%,100% 0,73% 100%,25% 82%);transform:rotate(9deg);filter:drop-shadow(0 1px 1px #0003)}
+.logo-pulse:before{content:"";position:absolute;z-index:1;width:18px;height:5px;right:-8px;top:7px;border-radius:5px;background:#fff;transform:rotate(9deg);box-shadow:12px -11px 0 -1px #fff}
