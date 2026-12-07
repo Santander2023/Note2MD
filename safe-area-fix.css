@@ -1,10 +1,19 @@
-/* Corrección de áreas seguras para el menú lateral en Android.
-   Evita que el encabezado quede debajo de la barra de estado
-   y que las opciones inferiores choquen con la navegación por gestos. */
-.drawer-header {
-  padding-top: max(calc(1rem + env(safe-area-inset-top, 0px)), 48px);
-}
+/* Áreas seguras Android: deja libre la barra de estado y la navegación del sistema. */
+@media (max-width: 600px) {
+  .drawer {
+    top: max(env(safe-area-inset-top, 0px), 24px);
+    bottom: max(env(safe-area-inset-bottom, 0px), 24px);
+  }
 
-.drawer-footer {
-  padding-bottom: max(calc(0.85rem + env(safe-area-inset-bottom, 0px)), 24px);
+  .drawer-header {
+    padding-top: 1rem;
+  }
+
+  .drawer-footer {
+    padding-bottom: 1rem;
+  }
+
+  .mobile-header {
+    padding-top: max(calc(0.65rem + env(safe-area-inset-top, 0px)), 24px);
+  }
 }
