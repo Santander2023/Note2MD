@@ -20,7 +20,8 @@
     "@capacitor/browser": "^7.0.2",
     "@capacitor/status-bar": "^7.0.2",
     "jspdf": "^3.0.1",
-    "docx": "^9.5.1"
+    "docx": "^9.5.1",
+    "@capacitor/local-notifications": "^7.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
