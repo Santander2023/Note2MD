@@ -150,6 +150,17 @@ document.getElementById('pin-unlock-input')?.addEventListener('keydown', (event)
   if (event.key === 'Enter') document.getElementById('btn-pin-unlock')?.click();
 });
 if (localStorage.getItem(PIN_LOCK_KEY) === 'true' && localStorage.getItem(PIN_CONFIG_KEY)) showPinScreen();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && localStorage.getItem(PIN_LOCK_KEY) === 'true') {
+    window.note2mdShouldRelock = true;
+  } else if (!document.hidden && window.note2mdShouldRelock) {
+    window.note2mdShouldRelock = false;
+    showPinScreen();
+  }
+});
+const autoBackupToggle = document.getElementById('btn-auto-backup');
+if (autoBackupToggle) autoBackupToggle.textContent = localStorage.getItem(AUTO_BACKUP_ENABLED_KEY) === 'false' ? 'Activar' : 'Desactivar';
+
 
 // Elementos principales
 const swipeTrack = document.getElementById('swipe-track');
