@@ -1142,3 +1142,39 @@ body {
     overflow: visible;
   }
 }
+
+
+/* Bottom sheet: cierre visible y contenido desplazable */
+.sheet-topbar {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  min-height:36px;
+  margin-bottom:.35rem;
+}
+.sheet-topbar .sheet-handle { margin:0 auto; }
+.sheet-close {
+  position:absolute;
+  right:0;
+  top:0;
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:var(--surface-2);
+  color:var(--text);
+  font-size:1rem;
+  cursor:pointer;
+}
+.bottom-sheet {
+  max-height: min(78dvh, 680px);
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding-bottom:calc(1rem + env(safe-area-inset-bottom, 0px));
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+}
+.sheet-body { padding-bottom:.25rem; }
