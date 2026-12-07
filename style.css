@@ -512,6 +512,65 @@ body {
   flex-direction: column;
   gap: 0.6rem;
 }
+.settings-section {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.settings-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.9rem 0.85rem;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.settings-section > summary::-webkit-details-marker { display: none; }
+.settings-section > summary::after {
+  content: "⌄";
+  color: var(--primary);
+  font-size: 1.15rem;
+  transition: transform 0.2s ease;
+}
+.settings-section[open] > summary::after { transform: rotate(180deg); }
+.settings-hint {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0 0.8rem 0.9rem;
+}
+.settings-group-title {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.settings-content .setting-row { gap: 0.55rem; }
+.settings-content .setting-row > span { flex: 1; min-width: 0; }
+.settings-content .pill-select { max-width: 52%; }
+.settings-content input[type="color"] {
+  width: 42px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
 .setting-row {
   display: flex;
   justify-content: space-between;
