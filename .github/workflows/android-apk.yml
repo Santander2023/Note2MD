@@ -51,6 +51,121 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
+
+      - name: Crear widget Android de Note2MD
+        run: |
+          mkdir -p android/app/src/main/java/com/note2md/mobile android/app/src/main/res/layout android/app/src/main/res/xml
+          cat > android/app/src/main/java/com/note2md/mobile/Note2MDWidgetProvider.java <<'EOF'
+          package com.note2md.mobile;
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.widget.RemoteViews;
+          public class Note2MDWidgetProvider extends AppWidgetProvider {
+              public static void updateAll(Context context) {
+                  AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                  int[] ids = manager.getAppWidgetIds(new ComponentName(context, Note2MDWidgetProvider.class));
+                  for (int id : ids) updateOne(context, manager, id);
+              }
+              private static void updateOne(Context context, AppWidgetManager manager, int id) {
+                  SharedPreferences prefs = context.getSharedPreferences("note2md_widget", Context.MODE_PRIVATE);
+                  String title = prefs.getString("title", "Note2MD");
+                  String preview = prefs.getString("preview", "Tus notas, siempre a mano.");
+                  RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.note2md_widget);
+                  views.setTextViewText(R.id.widget_title, title);
+                  views.setTextViewText(R.id.widget_preview, preview);
+                  Intent launch = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+                  if (launch != null) {
+                      PendingIntent pending = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      views.setOnClickPendingIntent(R.id.widget_open, pending);
+                      views.setOnClickPendingIntent(R.id.widget_root, pending);
+                  }
+                  manager.updateAppWidget(id, views);
+              }
+              @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
+                  for (int id : ids) updateOne(context, manager, id);
+              }
+          }
+          EOF
+          cat > android/app/src/main/java/com/note2md/mobile/Note2MDWidgetPlugin.java <<'EOF'
+          package com.note2md.mobile;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+          @CapacitorPlugin(name = "Note2MDWidget")
+          public class Note2MDWidgetPlugin extends Plugin {
+              @PluginMethod public void update(PluginCall call) {
+                  String title = call.getString("title", "Note2MD");
+                  String preview = call.getString("preview", "Tus notas, siempre a mano.");
+                  SharedPreferences prefs = getContext().getSharedPreferences("note2md_widget", Context.MODE_PRIVATE);
+                  prefs.edit().putString("title", title).putString("preview", preview).apply();
+                  Note2MDWidgetProvider.updateAll(getContext());
+                  JSObject result = new JSObject(); result.put("updated", true); call.resolve(result);
+              }
+          }
+          EOF
+          cat > android/app/src/main/res/layout/note2md_widget.xml <<'EOF'
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widget_root" android:layout_width="match_parent"
+              android:layout_height="match_parent" android:orientation="vertical"
+              android:padding="14dp" android:background="#FFF9EF">
+              <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:text="NOTE2MD · NOTA A MANO" android:textColor="#65745D"
+                  android:textSize="10sp" android:textStyle="bold"/>
+              <TextView android:id="@+id/widget_title" android:layout_width="match_parent"
+                  android:layout_height="wrap_content" android:text="Note2MD"
+                  android:textColor="#293126" android:textSize="16sp" android:textStyle="bold"
+                  android:maxLines="1" android:ellipsize="end" android:layout_marginTop="5dp"/>
+              <TextView android:id="@+id/widget_preview" android:layout_width="match_parent"
+                  android:layout_height="0dp" android:layout_weight="1" android:text="Tus notas, siempre a mano."
+                  android:textColor="#596052" android:textSize="12sp" android:maxLines="3"
+                  android:ellipsize="end" android:layout_marginTop="4dp"/>
+              <TextView android:id="@+id/widget_open" android:layout_width="wrap_content"
+                  android:layout_height="wrap_content" android:text="Abrir Note2MD  →"
+                  android:textColor="#52664D" android:textSize="12sp" android:textStyle="bold"/>
+          </LinearLayout>
+          EOF
+          cat > android/app/src/main/res/xml/note2md_widget_info.xml <<'EOF'
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="180dp" android:minHeight="110dp"
+              android:targetCellWidth="3" android:targetCellHeight="2"
+              android:updatePeriodMillis="0" android:initialLayout="@layout/note2md_widget"
+              android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          receiver = '''
+              <receiver android:name=".Note2MDWidgetProvider" android:exported="true">
+                  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+                  <meta-data android:name="android.appwidget.provider" android:resource="@xml/note2md_widget_info"/>
+              </receiver>
+          '''
+          if "Note2MDWidgetProvider" not in text:
+              text = text.replace("</application>", receiver + "\n    </application>")
+              manifest.write_text(text)
+          main = Path("android/app/src/main/java/com/note2md/mobile/MainActivity.java")
+          main.write_text("""package com.note2md.mobile;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+              @Override public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(Note2MDWidgetPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          """)
+          PY
+
       - name: Aplicar icono navideño de Note2MD
         run: |
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
