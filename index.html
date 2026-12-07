@@ -55,7 +55,8 @@
     </div>
 
     <div class="documents-toolbar">
-      <div class="section-label">TUS DOCUMENTOS</div>
+      <div class="section-label" id="documents-heading">TUS DOCUMENTOS</div>
+      <button id="btn-trash" class="folder-add-btn" type="button">Papelera (0)</button>
       <button id="btn-new-folder" class="folder-add-btn" type="button">＋ Carpeta</button>
     </div>
     <select id="folder-filter" class="folder-filter" aria-label="Filtrar por carpeta">
@@ -78,6 +79,14 @@
       <div class="setting-row">
         <span>⏱️ Enfoque Pomodoro</span>
         <button id="btn-focus-timer" class="pill-select">25:00 ▶</button>
+      </div>
+      <div class="setting-row">
+        <span>🕘 Historial de versiones</span>
+        <button id="btn-note-history" class="pill-select" type="button">Ver historial</button>
+      </div>
+      <div class="setting-row">
+        <span>💾 Guardar versión</span>
+        <button id="btn-save-version" class="pill-select" type="button">Crear versión</button>
       </div>
       <div class="setting-row update-setting-row">
         <span>⬆️ Actualizaciones</span>
