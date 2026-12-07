@@ -48,6 +48,9 @@
         <input type="file" id="file-import" accept=".md,.txt,.markdown" hidden />
       </label>
     </div>
+    <div class="drawer-actions-row">
+      <button id="btn-daily-note" class="btn secondary flex-1" type="button">✎ Nota diaria</button>
+    </div>
     <div class="drawer-actions-row backup-actions">
       <button id="btn-backup-export" class="btn secondary flex-1" type="button">⬆ Respaldo</button>
       <label class="btn secondary flex-1" for="file-backup-import">⬇ Restaurar</label>
@@ -132,12 +135,15 @@
               <option value="pt-BR">Portugués (Brasil)</option>
             </select>
           </div>
-          <div class="setting-row update-setting-row">
-            <span>⬆️ Actualizaciones</span>
-            <button id="btn-check-update" class="pill-select" type="button">Buscar actualización</button>
-          </div>
         </div>
       </details>
+      <div class="update-access">
+        <div>
+          <strong>Actualizaciones</strong>
+          <small>Comprueba si hay una nueva versión de Note2MD</small>
+        </div>
+        <button id="btn-check-update" class="btn primary" type="button">Buscar</button>
+      </div>
     </div>
   </aside>
 
