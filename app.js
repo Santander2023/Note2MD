@@ -551,6 +551,7 @@ async function selectNote(id) {
   if (note.locked) {
     const pin = prompt('Esta nota está bloqueada. Introduce tu PIN:');
     if (pin === null || !await verifyPin(pin)) { showToast('No se pudo desbloquear la nota'); return; }
+    note.locked = false; saveNotes();
   }
   activeNoteId = id;
   noteTitleInput.value = note.title;
@@ -684,7 +685,7 @@ function updateAll() {
   }
 
   const current = notes.find((n) => n.id === activeNoteId);
-  if (current) {
+  if (current && !current.locked) {
     current.content = html;
     current.title = noteTitleInput.value;
     const latestVersion = noteVersions.find((version) => version.noteId === current.id);
