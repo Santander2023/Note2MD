@@ -695,6 +695,20 @@ function updateAll() {
     saveNotes();
   }
 
+  // Mantener el widget de Android actualizado sin exponer notas bloqueadas.
+  const widgetNote = notes.find((note) => note.id === activeNoteId && !note.locked)
+    || notes.find((note) => note.favorite && !note.locked)
+    || notes.find((note) => !note.locked);
+  if (widgetNote && window.Note2MDWidget?.update) {
+    const holder = document.createElement('div'); holder.innerHTML = widgetNote.content || '';
+    const preview = (holder.innerText || holder.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 125);
+    const payload = JSON.stringify({ title: widgetNote.title || 'Nota sin título', preview: preview || 'Abre Note2MD para continuar escribiendo.' });
+    if (localStorage.getItem('note2md_widget_payload') !== payload) {
+      localStorage.setItem('note2md_widget_payload', payload);
+      window.Note2MDWidget.update(JSON.parse(payload)).catch((error) => console.warn('No se pudo actualizar el widget', error));
+    }
+  }
+
   // Estadísticas rápidas
   const text = editor.innerText.trim();
   const words = text ? text.split(/\s+/).length : 0;
