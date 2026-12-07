@@ -1094,3 +1094,51 @@ body {
 @media (prefers-color-scheme: dark) {
   /* La apariencia editorial clara se mantiene constante salvo elección de otro tema. */
 }
+
+
+/* Corrección definitiva del menú móvil: un solo desplazamiento vertical */
+@media (max-width: 600px) {
+  .drawer {
+    top: max(env(safe-area-inset-top, 0px), 24px);
+    bottom: max(env(safe-area-inset-bottom, 0px), 24px);
+    height: auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    align-items: stretch;
+  }
+  .drawer-header,
+  .drawer-search,
+  .drawer-actions-row,
+  .documents-toolbar,
+  #folder-filter,
+  .tags-label,
+  #note-tags,
+  .drawer-footer {
+    flex: 0 0 auto;
+  }
+  .notes-list {
+    flex: 0 0 auto;
+    min-height: 72px;
+    max-height: 28dvh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .drawer-footer {
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+    padding-bottom: 1rem;
+  }
+  .settings-section > summary {
+    position: static;
+  }
+  .settings-content {
+    max-height: none;
+    overflow: visible;
+  }
+}
