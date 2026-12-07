@@ -11,6 +11,35 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111713;
+  --surface: #19211b;
+  --surface-2: #232e26;
+  --border: #344238;
+  --text: #e7eee7;
+  --muted: #a0afa2;
+  --primary: #9bb58e;
+  --accent: #c1d6b7;
+  --code-bg: #0d130f;
+}
+[data-theme="dark"] .editor,
+[data-theme="dark"] #note-title,
+[data-theme="dark"] input,
+[data-theme="dark"] textarea,
+[data-theme="dark"] select {
+  color: var(--text);
+}
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: var(--muted);
+}
+[data-theme="dark"] .toast {
+  background: #26352a;
+  color: #eef7ee;
+}
+
 [data-theme="dracula"] {
   --bg: #282a36;
   --surface: #21222c;
