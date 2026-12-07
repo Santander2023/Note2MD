@@ -30,6 +30,22 @@ if (!notes.length) notes = [
 ];
 let activeNoteId = notes[0].id;
 let currentTab = 0;
+let showingTrash = false;
+let trashNotes = [];
+let noteVersions = [];
+try { trashNotes = JSON.parse(localStorage.getItem('note2md_mobile_trash') || '[]'); if (!Array.isArray(trashNotes)) trashNotes = []; } catch { trashNotes = []; }
+try { noteVersions = JSON.parse(localStorage.getItem('note2md_mobile_versions') || '[]'); if (!Array.isArray(noteVersions)) noteVersions = []; } catch { noteVersions = []; }
+function saveTrash() { localStorage.setItem('note2md_mobile_trash', JSON.stringify(trashNotes)); }
+function saveVersions() { localStorage.setItem('note2md_mobile_versions', JSON.stringify(noteVersions)); }
+function saveVersion(note, reason = 'Versión manual', force = false) {
+  if (!note) return;
+  const last = noteVersions.find((version) => version.noteId === note.id);
+  if (!force && last && last.content === note.content && last.title === note.title) return;
+  noteVersions.unshift({ id: String(note.id) + '-' + Date.now(), noteId: note.id, title: note.title || 'Sin título', content: note.content || '', folderPath: note.folderPath ?? note.folder ?? '', tags: Array.isArray(note.tags) ? [...note.tags] : [], favorite: Boolean(note.favorite), savedAt: new Date().toISOString(), reason });
+  const keepIds = new Set(noteVersions.filter((version) => version.noteId === note.id).slice(0, 20).map((version) => version.id));
+  noteVersions = noteVersions.filter((version) => version.noteId !== note.id || keepIds.has(version.id));
+  saveVersions();
+}
 
 // Elementos principales
 const swipeTrack = document.getElementById('swipe-track');
