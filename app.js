@@ -1021,6 +1021,65 @@ function downloadMD() {
 }
 
 document.getElementById('btn-download').addEventListener('click', downloadMD);
+
+async function downloadPDF() {
+  const PDF = window.Note2MDPDF;
+  if (!PDF) return showToast('No se pudo cargar el exportador PDF');
+  try {
+    const pdf = new PDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const title = (noteTitleInput.value || 'Nota sin título').trim();
+    const preview = renderedPreview.cloneNode(true);
+    preview.querySelector('.auto-toc')?.remove();
+    const bodyText = (preview.innerText || editor.innerText || '').replace(/\\n{3,}/g, '\\n\\n').trim();
+    const margin = 18;
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const usableWidth = pageWidth - margin * 2;
+    let y = 22;
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(20);
+    const titleLines = pdf.splitTextToSize(title, usableWidth);
+    pdf.text(titleLines, margin, y);
+    y += titleLines.length * 9 + 5;
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(9);
+    pdf.setTextColor(115);
+    pdf.text(new Date().toLocaleDateString(), margin, y);
+    y += 10;
+    pdf.setDrawColor(220);
+    pdf.line(margin, y, pageWidth - margin, y);
+    y += 8;
+    pdf.setTextColor(35);
+    pdf.setFontSize(11);
+    const paragraphs = bodyText.split(/\\n/);
+    for (const paragraph of paragraphs) {
+      const clean = paragraph.trim();
+      if (!clean) { y += 3; continue; }
+      const lines = pdf.splitTextToSize(clean, usableWidth);
+      for (const line of lines) {
+        if (y > pageHeight - margin) { pdf.addPage(); y = margin; }
+        pdf.text(line, margin, y);
+        y += 6;
+      }
+      y += 2;
+    }
+    const slug = title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nota';
+    const fileName = slug + '.pdf';
+    if (window.Note2MDNative?.saveAndSharePdf) {
+      const base64 = pdf.output('datauristring').split(',')[1];
+      await window.Note2MDNative.saveAndSharePdf(fileName, base64);
+      showToast('PDF preparado para guardar o compartir');
+    } else {
+      pdf.save(fileName);
+      showToast('PDF descargado');
+    }
+  } catch (error) {
+    console.error('Error al exportar PDF', error);
+    showToast('No se pudo generar el PDF');
+  }
+}
+
+document.getElementById('btn-download-pdf')?.addEventListener('click', downloadPDF);
 document.getElementById('btn-download-txt').addEventListener('click', () => {
   closeAllOverlays();
   downloadText();
