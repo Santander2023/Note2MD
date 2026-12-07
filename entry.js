@@ -2,6 +2,7 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import TurndownService from 'turndown';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
@@ -24,6 +25,19 @@ if (window.Capacitor?.isNativePlatform?.()) {
 }
 
 window.Note2MDNative = {
+  async notifyUpdateAvailable(versionName) {
+    let permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== 'granted') permission = await LocalNotifications.requestPermissions();
+    if (permission.display !== 'granted') return false;
+    await LocalNotifications.schedule({ notifications: [{
+      id: 20261207,
+      title: 'Note2MD tiene una actualización',
+      body: versionName + ' está disponible. Abre Note2MD y entra en Configuración > Actualizaciones para instalarla.',
+      schedule: { at: new Date(Date.now() + 800) },
+      smallIcon: 'ic_launcher'
+    }] });
+    return true;
+  },
   async openExternal(url) { await Browser.open({ url, presentationStyle: 'popover' }); },
   async saveAndShareDocx(fileName, base64) {
     const result = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache });
