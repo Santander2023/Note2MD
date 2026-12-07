@@ -693,3 +693,9 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .tags-input { display:block; width:calc(100% - 1.5rem); margin:0 0.75rem 0.4rem; padding:0.5rem 0.65rem; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--text); font-size:0.75rem; outline:none; }
 .tags-input:focus,.folder-filter:focus { border-color:var(--primary); }
 .note-item-date { overflow-wrap:anywhere; }
+
+/* Etapa 2: papelera e historial */
+#btn-trash { margin-left:auto; white-space:nowrap; }
+#btn-trash[hidden], #btn-new-folder[hidden], #folder-filter[hidden], #note-tags[hidden] { display:none !important; }
+.note-item-actions button { min-width:30px; min-height:30px; }
+.note-item-actions button[hidden] { display:none; }
