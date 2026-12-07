@@ -515,6 +515,19 @@ document.getElementById('search-notes').addEventListener('input', (e) => renderN
 document.getElementById('folder-filter').addEventListener('change', () => renderNotesList());
 document.getElementById('search-scope').addEventListener('change', () => renderNotesList());
 document.getElementById('favorites-only').addEventListener('change', () => renderNotesList());
+
+document.getElementById('btn-favorites-view')?.addEventListener('click', () => {
+  if (showingTrash) return;
+  const checkbox = document.getElementById('favorites-only');
+  const active = !checkbox.checked;
+  checkbox.checked = active;
+  document.getElementById('search-notes').value = '';
+  document.getElementById('folder-filter').value = '';
+  document.getElementById('documents-heading').textContent = active ? '★ FAVORITOS' : 'TUS DOCUMENTOS';
+  document.getElementById('btn-favorites-view').setAttribute('aria-pressed', String(active));
+  renderNotesList('');
+  showToast(active ? 'Mostrando tus notas favoritas' : 'Mostrando todos tus documentos');
+});
 document.getElementById('note-tags').addEventListener('change', (event) => {
   const current = notes.find((note) => note.id === activeNoteId);
   if (!current) return;
@@ -568,6 +581,11 @@ document.getElementById('btn-trash')?.addEventListener('click', () => {
   showingTrash = !showingTrash;
   document.getElementById('btn-trash').textContent = showingTrash ? 'Volver a documentos' : 'Papelera (' + trashNotes.length + ')';
   document.getElementById('documents-heading').textContent = showingTrash ? 'PAPELERA' : 'TUS DOCUMENTOS';
+  document.getElementById('btn-favorites-view').hidden = showingTrash;
+  if (showingTrash) {
+    document.getElementById('favorites-only').checked = false;
+    document.getElementById('btn-favorites-view').setAttribute('aria-pressed', 'false');
+  }
   document.getElementById('btn-new-folder').hidden = showingTrash;
   document.getElementById('folder-filter').hidden = showingTrash;
   document.getElementById('note-tags').hidden = showingTrash;
