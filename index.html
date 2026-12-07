@@ -100,6 +100,16 @@
         <span id="auto-backup-status">Copias locales protegidas</span>
         <button id="btn-restore-auto-backup" class="pill-select" type="button">Restaurar copia</button>
       </div>
+      <div class="setting-row">
+        <span>🎙️ Idioma del dictado</span>
+        <select id="voice-language" class="pill-select">
+          <option value="es-BO">Español (Bolivia)</option>
+          <option value="es-ES">Español (España)</option>
+          <option value="es-MX">Español (México)</option>
+          <option value="en-US">Inglés (EE. UU.)</option>
+          <option value="pt-BR">Portugués (Brasil)</option>
+        </select>
+      </div>
       <div class="setting-row update-setting-row">
         <span>⬆️ Actualizaciones</span>
         <button id="btn-check-update" class="pill-select" type="button">Buscar actualización</button>
@@ -178,7 +188,7 @@
     <button type="button" data-cmd="insertUnorderedList">• Lista</button>
     <button type="button" id="quick-task">☑️</button>
     <button type="button" id="quick-code">💻</button>
-    <button type="button" id="btn-voice" class="voice-chip">🎙️</button>
+    <button type="button" id="btn-voice" class="voice-chip">🎙️ Dictar</button>
   </div>
 
   <!-- Botón Flotante (FAB) para insertar bloques dinámicos -->
@@ -205,6 +215,14 @@
     </div>
 
     <div id="sheet-tools-content" class="sheet-body hidden">
+      <div class="tool-card">
+        <div class="tool-card-header"><span>📷 Escáner de texto (OCR)</span></div>
+        <p class="tool-description">Extrae texto de una foto o imagen y lo inserta en la nota.</p>
+        <input id="ocr-image-input" type="file" accept="image/*" capture="environment" hidden />
+        <button id="btn-ocr-scan" class="btn primary" type="button">📷 Escanear imagen (OCR)</button>
+        <small id="ocr-status" class="tool-status">Puedes seleccionar una foto o tomar una nueva.</small>
+      </div>
+
       <h3>Herramientas Inteligentes</h3>
       
       <div class="tool-card">
