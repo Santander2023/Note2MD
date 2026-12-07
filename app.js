@@ -688,33 +688,103 @@ document.getElementById('btn-exit-zen').addEventListener('click', () => {
   document.getElementById('btn-exit-zen').classList.add('hidden');
 });
 
-// Dictado por voz
+
+ // Dictado por voz mejorado
 const btnVoice = document.getElementById('btn-voice');
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SpeechRecognition) {
-  const recognition = new SpeechRecognition();
-  recognition.lang = 'es-ES';
+let recognition = null;
+let recording = false;
+if (SpeechRecognition && btnVoice) {
+  recognition = new SpeechRecognition();
+  recognition.lang = localStorage.getItem('note2md_voice_language') || 'es-BO';
   recognition.continuous = true;
-  let recording = false;
-
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.onstart = () => {
+    recording = true;
+    btnVoice.classList.add('recording');
+    btnVoice.textContent = '⏹️ Detener';
+    showToast('🎙️ Dictado activo');
+  };
+  recognition.onresult = (event) => {
+    let finalText = '';
+    let interimText = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const text = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalText += text;
+      else interimText += text;
+    }
+    const status = document.getElementById('voice-status');
+    if (status) status.textContent = interimText ? 'Escuchando: ' + interimText : 'Dictado activo';
+    if (finalText.trim()) {
+      editor.focus();
+      insertBlock('<p>' + escapeHTML(finalText.trim()) + '</p>');
+    }
+  };
+  recognition.onerror = (event) => {
+    const messages = { 'not-allowed':'Permite el acceso al micrófono en Android.', 'audio-capture':'No se encontró un micrófono.', 'no-speech':'No se detectó voz. Intenta de nuevo.', 'network':'El servicio de reconocimiento no está disponible.' };
+    showToast(messages[event.error] || ('Error de dictado: ' + event.error));
+  };
+  recognition.onend = () => {
+    recording = false;
+    btnVoice.classList.remove('recording');
+    btnVoice.textContent = '🎙️ Dictar';
+    const status = document.getElementById('voice-status');
+    if (status) status.textContent = 'Dictado detenido';
+  };
   btnVoice.addEventListener('click', () => {
     vibrate(20);
-    if (!recording) {
-      recognition.start();
-      recording = true;
-      btnVoice.classList.add('recording');
-      showToast('🎙️ Escuchando tu voz...');
-    } else {
-      recognition.stop();
-      recording = false;
-      btnVoice.classList.remove('recording');
+    if (recording) recognition.stop();
+    else {
+      recognition.lang = document.getElementById('voice-language')?.value || localStorage.getItem('note2md_voice_language') || 'es-BO';
+      localStorage.setItem('note2md_voice_language', recognition.lang);
+      try { recognition.start(); } catch { showToast('El dictado ya está iniciándose.'); }
     }
   });
+} else if (btnVoice) {
+  btnVoice.addEventListener('click', () => showToast('Este dispositivo no ofrece reconocimiento de voz. Prueba el dictado del teclado Android.'));
+}
 
-  recognition.onresult = (e) => {
-    const transcript = e.results[e.results.length - 1][0].transcript;
-    insertBlock(`<span>${escapeHTML(transcript)} </span>`);
-  };
+
+ // Escáner OCR de imágenes
+const ocrInput = document.getElementById('ocr-image-input');
+const ocrButton = document.getElementById('btn-ocr-scan');
+if (ocrButton && ocrInput) {
+  ocrButton.addEventListener('click', () => ocrInput.click());
+  ocrInput.addEventListener('change', async () => {
+    const file = ocrInput.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { showToast('Selecciona una imagen válida.'); ocrInput.value=''; return; }
+    if (!window.Note2MDOCR?.createWorker) { showToast('El motor OCR no está disponible.'); return; }
+    ocrButton.disabled = true;
+    ocrButton.textContent = '⏳ Procesando...';
+    const status = document.getElementById('ocr-status');
+    if (status) status.textContent = 'Preparando reconocimiento...';
+    let worker;
+    try {
+      worker = await window.Note2MDOCR.createWorker('spa', 1, {
+        logger: (message) => {
+          if (status && message.status) status.textContent = message.status + (message.progress ? ' ' + Math.round(message.progress * 100) + '%' : '');
+        }
+      });
+      const result = await worker.recognize(file);
+      const text = result.data.text.trim();
+      if (!text) { showToast('No se detectó texto en la imagen.'); return; }
+      editor.focus();
+      insertBlock('<h2>Texto reconocido (OCR)</h2><p>' + escapeHTML(text).replace(/\n/g, '</p><p>') + '</p>');
+      showToast('Texto extraído correctamente');
+      closeAllOverlays();
+    } catch (error) {
+      console.error('OCR error', error);
+      showToast('No se pudo leer la imagen. Comprueba tu conexión e inténtalo otra vez.');
+    } finally {
+      if (worker) await worker.terminate();
+      ocrButton.disabled = false;
+      ocrButton.textContent = '📷 Escanear imagen (OCR)';
+      if (status) status.textContent = 'Puedes seleccionar una foto o tomar una nueva.';
+      ocrInput.value = '';
+    }
+  });
 }
 
 // Temas visuales
