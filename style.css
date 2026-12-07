@@ -699,3 +699,18 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 #btn-trash[hidden], #btn-new-folder[hidden], #folder-filter[hidden], #note-tags[hidden] { display:none !important; }
 .note-item-actions button { min-width:30px; min-height:30px; }
 .note-item-actions button[hidden] { display:none; }
+
+/* Etapa 3: editor Markdown y navegación por índice */
+#format-strip button { flex-shrink:0; min-width:34px; }
+.auto-toc { margin:0 0 1rem; padding:0.85rem 1rem; border:1px solid var(--border); border-radius:12px; background:var(--surface-2); }
+.auto-toc strong { display:block; margin-bottom:0.45rem; color:var(--text); }
+.auto-toc ol { margin:0; padding-left:1.25rem; }
+.auto-toc li { margin:0.25rem 0; color:var(--muted); }
+.auto-toc .auto-toc-level-h2 { margin-left:0.55rem; }
+.auto-toc .auto-toc-level-h3 { margin-left:1.1rem; font-size:0.92em; }
+.auto-toc a { color:var(--primary); text-decoration:none; }
+.rendered-view pre { overflow-x:auto; padding:0.85rem; border-radius:10px; background:var(--surface-2); }
+.rendered-view table { width:100%; border-collapse:collapse; display:block; overflow-x:auto; }
+.rendered-view th,.rendered-view td { padding:0.5rem; border:1px solid var(--border); text-align:left; }
+.rendered-view blockquote { margin:0.8rem 0; padding:0.5rem 0.9rem; border-left:3px solid var(--primary); color:var(--muted); background:var(--surface-2); }
+.rendered-view hr { border:0; border-top:1px solid var(--border); margin:1rem 0; }
