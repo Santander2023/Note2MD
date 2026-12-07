@@ -1249,3 +1249,12 @@ body {
 .activity-day small { color:var(--muted); font-size:0.65rem; text-transform:capitalize; }
 .activity-day b { color:var(--text); font-size:0.65rem; font-weight:600; }
 .activity-caption { display:block; margin-top:0.55rem; color:var(--muted); font-size:0.7rem; }
+
+/* Funciones añadidas: enlaces, bloqueo y analítica */
+.note-wiki-link { color: var(--primary); text-decoration: underline; text-decoration-style: dotted; font-weight: 650; }
+.note-wiki-missing { color: var(--muted); border-bottom: 1px dashed var(--border); }
+.analytics-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; margin-top:.75rem; }
+.analytics-metrics div { display:flex; flex-direction:column; padding:.7rem; border:1px solid var(--border); border-radius:7px; background:var(--surface-2); }
+.analytics-metrics strong { font-size:1.25rem; color:var(--accent); }
+.analytics-metrics small,.analytics-note { color:var(--muted); font-size:.72rem; }
+.analytics-note { margin-top:.65rem; line-height:1.45; }
