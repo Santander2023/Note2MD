@@ -1,6 +1,7 @@
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import { Browser } from '@capacitor/browser';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import TurndownService from 'turndown';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
@@ -10,6 +11,13 @@ window.TurndownService = TurndownService;
 window.marked = marked;
 window.DOMPurify = DOMPurify;
 window.Note2MDOCR = { createWorker };
+
+if (window.Capacitor?.isNativePlatform?.()) {
+  StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
+  StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+  StatusBar.setBackgroundColor({ color: '#fffefa' }).catch(() => {});
+  StatusBar.show().catch(() => {});
+}
 
 window.Note2MDNative = {
   async openExternal(url) { await Browser.open({ url, presentationStyle: 'popover' }); },
