@@ -32,7 +32,13 @@
     </div>
 
     <div class="drawer-search">
-      <input type="search" id="search-notes" placeholder="🔍 Buscar en tus notas..." />
+      <input type="search" id="search-notes" placeholder="🔍 Buscar título, texto o etiqueta..." />
+      <div class="search-filters">
+        <select id="search-scope" class="folder-filter compact-filter" aria-label="Buscar en">
+          <option value="all">Todo</option><option value="title">Títulos</option><option value="content">Contenido</option>
+        </select>
+        <label class="favorite-filter"><input type="checkbox" id="favorites-only" /> ★ Favoritos</label>
+      </div>
     </div>
 
     <div class="drawer-actions-row">
@@ -55,6 +61,8 @@
     <select id="folder-filter" class="folder-filter" aria-label="Filtrar por carpeta">
       <option value="">Todas las carpetas</option>
     </select>
+    <label class="tags-label" for="note-tags">Etiquetas de la nota abierta</label>
+    <input id="note-tags" class="tags-input" type="text" placeholder="trabajo, ideas, estudio (separadas por coma)" />
     <ul id="notes-list" class="notes-list"></ul>
 
     <div class="drawer-footer">
