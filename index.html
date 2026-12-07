@@ -77,6 +77,18 @@
         </select>
       </div>
       <div class="setting-row">
+      <div class="setting-row">
+        <span>🔠 Tamaño de letra</span>
+        <select id="font-size-setting" class="pill-select"><option value="14">Pequeño</option><option value="16">Normal</option><option value="18">Grande</option><option value="20">Muy grande</option><option value="22">Extra grande</option></select>
+      </div>
+      <div class="setting-row">
+        <span>🎨 Color de acento</span>
+        <input id="accent-color-setting" type="color" value="#7c83ff" aria-label="Color de acento" />
+      </div>
+      <div class="setting-row">
+        <span>↕️ Espaciado del texto</span>
+        <select id="line-spacing-setting" class="pill-select"><option value="1.4">Compacto</option><option value="1.65">Cómodo</option><option value="1.9">Amplio</option></select>
+      </div>
         <span>⏱️ Enfoque Pomodoro</span>
         <button id="btn-focus-timer" class="pill-select">25:00 ▶</button>
       </div>
@@ -224,6 +236,16 @@
       </div>
 
       <h3>Herramientas Inteligentes</h3>
+      <div class="tool-card">
+        <div class="tool-card-header"><span>✨ Asistente de escritura local</span></div>
+        <p class="tool-description">Herramientas básicas en el dispositivo. Tus notas no se envían a servidores externos.</p>
+        <div class="tool-list">
+          <button id="btn-proofread-local" class="list-action-btn"><span>🔎</span><div><b>Corrector del teclado</b><small>Activa la revisión ortográfica del teclado Android</small></div></button>
+          <button id="btn-clean-writing" class="list-action-btn"><span>🧹</span><div><b>Limpiar texto</b><small>Corrige espacios repetidos y puntuación sencilla</small></div></button>
+          <button id="btn-make-summary" class="list-action-btn"><span>📝</span><div><b>Crear resumen preliminar</b><small>Extrae las primeras ideas del documento</small></div></button>
+        </div>
+      </div>
+
       
       <div class="tool-card">
         <div class="tool-card-header">
