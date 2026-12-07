@@ -51,6 +51,31 @@ jobs:
       - name: Sincronizar Capacitor
         run: npx cap sync android
 
+      - name: Aplicar icono navideño de Note2MD
+        run: |
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/values android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/drawable/note2md_icon_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFF4DB" android:pathData="M27,80 L27,29 L39,29 L69,65 L69,29 L82,29 L82,80 L70,80 L40,44 L40,80 Z"/>
+              <path android:fillColor="#D92732" android:pathData="M19,42 C20,26 34,15 49,15 C48,24 53,29 68,32 L61,42 C48,35 34,34 23,46 Z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M19,40 C32,30 49,31 65,39 L62,46 C47,39 33,39 22,49 Z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M13,43 C13,38 17,34 22,34 C27,34 31,38 31,43 C31,48 27,52 22,52 C17,52 13,48 13,43 Z"/>
+          </vector>
+          EOF
+          cat > android/app/src/main/res/values/note2md_icon.xml <<'EOF'
+          <resources><color name="note2md_icon_background">#0B1020</color></resources>
+          EOF
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/note2md_icon_background"/>
+              <foreground android:drawable="@drawable/note2md_icon_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+
+
       - name: Compilar APK debug
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
