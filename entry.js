@@ -37,6 +37,13 @@ window.Note2MDNative = {
     }] });
     return true;
   },
+  async scheduleNoteReminder(id, title, at) {
+    let permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== 'granted') permission = await LocalNotifications.requestPermissions();
+    if (permission.display !== 'granted') throw new Error('Permiso de notificaciones denegado');
+    await LocalNotifications.schedule({ notifications: [{ id, title: 'Recordatorio: ' + title, body: 'Es hora de revisar tu nota en Note2MD.', schedule: { at: new Date(at) } }] });
+  },
+  async cancelNoteReminder(id) { await LocalNotifications.cancel({ notifications: [{ id }] }); },
   async openExternal(url) { await Browser.open({ url, presentationStyle: 'popover' }); },
   async saveAndShareDocx(fileName, base64) {
     const result = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache });
