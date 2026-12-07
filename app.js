@@ -247,6 +247,7 @@ function openSheet(mode) {
   vibrate();
   document.getElementById('sheet-insert-content').classList.toggle('hidden', mode !== 'insert');
   document.getElementById('sheet-tools-content').classList.toggle('hidden', mode !== 'tools');
+  document.getElementById('sheet-calendar-content').classList.toggle('hidden', mode !== 'calendar');
   bottomSheet.classList.add('open');
   backdrop.classList.remove('hidden');
 }
@@ -290,6 +291,66 @@ document.getElementById('btn-daily-note')?.addEventListener('click', () => {
   renderNotesList();
   closeAllOverlays();
 });
+
+
+/* Calendario local: muestra fechas con notas y permite abrirlas. */
+let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let calendarSelectedDate = getLocalDateKey();
+function noteCalendarDate(note) {
+  const candidate = note.dailyDate || note.createdAt || note.dateCreated || note.date;
+  return typeof candidate === 'string' && /^\\d{4}-\\d{2}-\\d{2}/.test(candidate) ? candidate.slice(0, 10) : '';
+}
+function renderNotesCalendar() {
+  const grid = document.getElementById('calendar-grid');
+  const label = document.getElementById('calendar-month-label');
+  if (!grid || !label) return;
+  label.textContent = calendarMonth.toLocaleDateString('es', { month: 'long', year: 'numeric' });
+  const year = calendarMonth.getFullYear();
+  const month = calendarMonth.getMonth();
+  const firstOffset = (new Date(year, month, 1).getDay() + 6) % 7;
+  const days = new Date(year, month + 1, 0).getDate();
+  const datedNotes = new Set(notes.map(noteCalendarDate).filter(Boolean));
+  grid.innerHTML = '';
+  for (let i = 0; i < firstOffset; i++) {
+    const blank = document.createElement('span'); blank.className = 'calendar-empty'; grid.appendChild(blank);
+  }
+  for (let day = 1; day <= days; day++) {
+    const date = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'calendar-day';
+    if (date === getLocalDateKey()) button.classList.add('today');
+    if (date === calendarSelectedDate) button.classList.add('selected');
+    if (datedNotes.has(date)) button.classList.add('has-notes');
+    button.textContent = String(day);
+    button.addEventListener('click', () => { calendarSelectedDate = date; renderNotesCalendar(); renderCalendarDayNotes(); });
+    grid.appendChild(button);
+  }
+  renderCalendarDayNotes();
+}
+function renderCalendarDayNotes() {
+  const target = document.getElementById('calendar-day-notes');
+  if (!target) return;
+  const found = notes.filter(note => noteCalendarDate(note) === calendarSelectedDate);
+  const readable = new Date(calendarSelectedDate + 'T12:00:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  target.innerHTML = '<strong>' + escapeHTML(readable) + '</strong>';
+  if (!found.length) {
+    const empty = document.createElement('small'); empty.textContent = 'No hay notas fechadas para este día.'; target.appendChild(empty); return;
+  }
+  found.forEach(note => {
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'calendar-note-link';
+    button.textContent = note.title || 'Sin título';
+    button.addEventListener('click', () => { showingTrash = false; selectNote(note.id); closeAllOverlays(); });
+    target.appendChild(button);
+  });
+}
+document.getElementById('btn-open-calendar')?.addEventListener('click', () => {
+  showingTrash = false; calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  calendarSelectedDate = getLocalDateKey(); renderNotesCalendar(); openSheet('calendar'); closeDrawerOnly();
+});
+document.getElementById('calendar-prev')?.addEventListener('click', () => { calendarMonth.setMonth(calendarMonth.getMonth() - 1); renderNotesCalendar(); });
+document.getElementById('calendar-next')?.addEventListener('click', () => { calendarMonth.setMonth(calendarMonth.getMonth() + 1); renderNotesCalendar(); });
+function closeDrawerOnly() { drawer.classList.remove('open'); }
+
 
 // Gestión de múltiples notas
 function saveNotes() {
