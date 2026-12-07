@@ -683,3 +683,13 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .drawer-header { padding-top:max(1rem, env(safe-area-inset-top, 0px)); }
   .drawer-footer { padding-bottom:max(1rem, env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Organización avanzada: filtros, etiquetas y rutas de carpetas */
+.search-filters { display:flex; align-items:center; gap:0.55rem; padding:0.45rem 0.85rem 0; }
+.compact-filter { flex:1; width:auto; margin:0; }
+.favorite-filter { display:flex; align-items:center; gap:0.3rem; color:var(--muted); font-size:0.76rem; white-space:nowrap; }
+.favorite-filter input { accent-color:var(--primary); }
+.tags-label { display:block; padding:0.35rem 0.9rem 0.2rem; color:var(--muted); font-size:0.68rem; }
+.tags-input { display:block; width:calc(100% - 1.5rem); margin:0 0.75rem 0.4rem; padding:0.5rem 0.65rem; border:1px solid var(--border); border-radius:9px; background:var(--bg); color:var(--text); font-size:0.75rem; outline:none; }
+.tags-input:focus,.folder-filter:focus { border-color:var(--primary); }
+.note-item-date { overflow-wrap:anywhere; }
