@@ -162,6 +162,69 @@ const autoBackupToggle = document.getElementById('btn-auto-backup');
 if (autoBackupToggle) autoBackupToggle.textContent = localStorage.getItem(AUTO_BACKUP_ENABLED_KEY) === 'false' ? 'Activar' : 'Desactivar';
 
 
+
+const NOTE_REMINDERS_KEY = 'note2md_note_reminders';
+function getNoteReminderMap() {
+  try { return JSON.parse(localStorage.getItem(NOTE_REMINDERS_KEY) || '{}'); } catch { return {}; }
+}
+function noteNotificationId(noteId) {
+  let hash = 0; for (const char of String(noteId)) hash = ((hash << 5) - hash + char.charCodeAt(0)) | 0;
+  return Math.abs(hash % 2000000000) + 1;
+}
+async function setNoteReminder(note) {
+  if (!note) return;
+  const current = getNoteReminderMap();
+  const suggested = new Date(Date.now() + 60 * 60 * 1000);
+  const dateValue = prompt('Fecha y hora del recordatorio (AAAA-MM-DD HH:MM):', suggested.getFullYear() + '-' + String(suggested.getMonth()+1).padStart(2,'0') + '-' + String(suggested.getDate()).padStart(2,'0') + ' ' + String(suggested.getHours()).padStart(2,'0') + ':' + String(suggested.getMinutes()).padStart(2,'0'));
+  if (dateValue === null) return;
+  const parsed = new Date(dateValue.replace(' ', 'T') + ':00');
+  if (Number.isNaN(parsed.getTime()) || parsed <= new Date()) return showToast('Elige una fecha y hora futura válida');
+  const id = noteNotificationId(note.id);
+  if (!window.Note2MDNative?.scheduleNoteReminder) return showToast('Los recordatorios requieren la versión Android de Note2MD');
+  try {
+    await window.Note2MDNative.scheduleNoteReminder(id, note.title || 'Nota de Note2MD', parsed.toISOString());
+    current[note.id] = { at: parsed.toISOString(), notificationId: id };
+    localStorage.setItem(NOTE_REMINDERS_KEY, JSON.stringify(current));
+    showToast('Recordatorio programado');
+  } catch (error) { console.error(error); showToast('No se pudo programar el recordatorio'); }
+}
+async function cancelNoteReminder(note) {
+  if (!note) return;
+  const current = getNoteReminderMap(), reminder = current[note.id];
+  if (!reminder) return showToast('Esta nota no tiene recordatorio');
+  try { await window.Note2MDNative?.cancelNoteReminder?.(reminder.notificationId); } catch {}
+  delete current[note.id]; localStorage.setItem(NOTE_REMINDERS_KEY, JSON.stringify(current));
+  showToast('Recordatorio cancelado');
+}
+document.getElementById('btn-note-reminder')?.addEventListener('click', async () => {
+  const note = notes.find((item) => item.id === activeNoteId); if (!note) return;
+  if (getNoteReminderMap()[note.id]) {
+    if (confirm('Esta nota ya tiene un recordatorio. ¿Quieres cancelarlo?')) await cancelNoteReminder(note);
+  } else await setNoteReminder(note);
+});
+document.getElementById('btn-note-lock')?.addEventListener('click', async () => {
+  const note = notes.find((item) => item.id === activeNoteId); if (!note) return;
+  if (localStorage.getItem(PIN_LOCK_KEY) !== 'true' || !localStorage.getItem(PIN_CONFIG_KEY)) {
+    showToast('Primero configura el PIN en Seguridad y respaldos'); return;
+  }
+  if (note.locked) {
+    const pin = prompt('Introduce el PIN para desbloquear esta nota:');
+    if (pin === null) return;
+    if (!await verifyPin(pin)) return showToast('PIN incorrecto');
+    note.locked = false; saveNotes(); selectNote(note.id); showToast('Nota desbloqueada');
+  } else {
+    const pin = prompt('Confirma tu PIN para bloquear esta nota:');
+    if (pin === null) return;
+    if (!await verifyPin(pin)) return showToast('PIN incorrecto');
+    note.locked = true; saveNotes();
+    editor.innerHTML = '<p>🔒 Esta nota está bloqueada. Desbloquéala para ver su contenido.</p>';
+    noteTitleInput.value = '🔒 Nota bloqueada';
+    document.getElementById('btn-note-lock').textContent = '🔓';
+    renderNotesList(); updateAll();
+    showToast('Nota bloqueada para evitar accesos casuales');
+  }
+});
+
 // Elementos principales
 const swipeTrack = document.getElementById('swipe-track');
 const navIndicator = document.getElementById('nav-indicator');
@@ -390,7 +453,7 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
     details.className = 'note-item-details';
     const title = document.createElement('div');
     title.className = 'note-item-title';
-    title.textContent = `${note.favorite ? '★ ' : ''}${note.title || 'Sin título'}`;
+    title.textContent = `${note.locked ? '🔒 ' : ''}${note.favorite ? '★ ' : ''}${note.title || 'Sin título'}`;
     const date = document.createElement('div');
     date.className = 'note-item-date';
     date.textContent = [(note.folderPath ?? note.folder ?? '') || 'Sin carpeta', (note.tags || []).map((tag) => `#${tag}`).join(' '), note.updatedAt || ''].filter(Boolean).join(' · ');
@@ -482,14 +545,20 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
   }
 }
 
-function selectNote(id) {
-  activeNoteId = id;
+async function selectNote(id) {
   const note = notes.find((n) => n.id === id);
   if (!note) return;
+  if (note.locked) {
+    const pin = prompt('Esta nota está bloqueada. Introduce tu PIN:');
+    if (pin === null || !await verifyPin(pin)) { showToast('No se pudo desbloquear la nota'); return; }
+  }
+  activeNoteId = id;
   noteTitleInput.value = note.title;
   const tagsInput = document.getElementById('note-tags');
   if (tagsInput) tagsInput.value = (note.tags || []).join(', ');
   editor.innerHTML = DOMPurify.sanitize(note.content || '');
+  document.getElementById('btn-note-lock').textContent = note.locked ? '🔓' : '🔒';
+  document.getElementById('btn-note-reminder').textContent = getNoteReminderMap()[note.id] ? '🔔✓' : '🔔';
   renderNotesList();
   updateAll();
 }
@@ -596,7 +665,11 @@ function updateAll() {
   const html = editor.innerHTML;
   const md = turndownService.turndown(html);
   markdownOutput.value = md;
-  renderedPreview.innerHTML = DOMPurify.sanitize(marked.parse(md));
+  const wikiMarkdown = md.replace(/\\[\\[([^\\]]+)\\]\\]/g, (match, title) => {
+    const target = notes.find((note) => (note.title || '').trim().toLocaleLowerCase() === title.trim().toLocaleLowerCase());
+    return target ? '<a href="#" class="note-wiki-link" data-note-id="' + Number(target.id) + '">' + escapeHTML(title.trim()) + '</a>' : '<span class="note-wiki-missing">' + escapeHTML(title.trim()) + '</span>';
+  });
+  renderedPreview.innerHTML = DOMPurify.sanitize(marked.parse(wikiMarkdown), { ADD_ATTR: ['data-note-id'] });
   const previewHeadings = [...renderedPreview.querySelectorAll('h1, h2, h3')];
   previewHeadings.forEach((heading, index) => { heading.id = 'note2md-section-' + index; });
   if (previewHeadings.length) {
@@ -704,6 +777,24 @@ function updateAll() {
     updateAll();
   });
 }
+
+
+document.getElementById('btn-insert-wiki-link')?.addEventListener('click', () => {
+  const choices = notes.filter((note) => note.id !== activeNoteId);
+  if (!choices.length) return showToast('Crea otra nota para enlazarla');
+  const menu = choices.map((note, index) => (index + 1) + '. ' + (note.title || 'Sin título')).join(String.fromCharCode(10));
+  const answer = prompt('Elige la nota que quieres enlazar:\n' + menu + '\n\nNúmero:');
+  if (answer === null) return;
+  const target = choices[Number(answer) - 1];
+  if (!target) return showToast('Selección no válida');
+  editor.focus(); document.execCommand('insertText', false, '[[' + (target.title || 'Sin título') + ']]'); updateAll();
+  showToast('Enlace interno insertado');
+});
+renderedPreview.addEventListener('click', (event) => {
+  const link = event.target.closest('[data-note-id]');
+  if (!link) return;
+  event.preventDefault(); selectNote(Number(link.dataset.noteId)); goToTab(0);
+});
 
 editor.addEventListener('input', updateAll);
 editor.addEventListener('change', updateAll); // Para checkboxes marcados con el dedo
