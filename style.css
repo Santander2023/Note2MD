@@ -724,3 +724,11 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .pin-lock-card p { color:#aab6cc; }
 #pin-unlock-input { width:100%; box-sizing:border-box; padding:14px; border:1px solid #475569; border-radius:12px; background:#0b1220; color:#fff; text-align:center; font-size:20px; letter-spacing:.3em; }
 #btn-pin-unlock { min-height:46px; }
+
+/* Etapa 5: dictado avanzado y OCR */
+.voice-chip { min-width:84px; padding:7px 10px; border-radius:10px; white-space:nowrap; }
+.voice-chip.recording { background:#dc2626 !important; color:#fff !important; }
+.tool-description,.tool-status { display:block; margin:8px 0; color:var(--muted); font-size:.85rem; line-height:1.4; }
+#btn-ocr-scan { width:100%; min-height:44px; }
+#btn-ocr-scan:disabled { opacity:.65; }
+#voice-language { max-width:58%; }
