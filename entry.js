@@ -4,10 +4,12 @@ import { Browser } from '@capacitor/browser';
 import TurndownService from 'turndown';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { createWorker } from 'tesseract.js';
 
 window.TurndownService = TurndownService;
 window.marked = marked;
 window.DOMPurify = DOMPurify;
+window.Note2MDOCR = { createWorker };
 
 window.Note2MDNative = {
   async openExternal(url) { await Browser.open({ url, presentationStyle: 'popover' }); },
