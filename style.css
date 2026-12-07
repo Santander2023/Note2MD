@@ -732,3 +732,8 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 #btn-ocr-scan { width:100%; min-height:44px; }
 #btn-ocr-scan:disabled { opacity:.65; }
 #voice-language { max-width:58%; }
+
+/* Etapa 6: personalización y asistente local */
+#accent-color-setting { width:46px; height:34px; padding:2px; border:1px solid var(--border); border-radius:8px; background:transparent; }
+#font-size-setting,#line-spacing-setting { max-width:52%; }
+#editor,#rendered-preview { font-size:var(--note-font-size,16px); line-height:var(--note-line-height,1.65); }
