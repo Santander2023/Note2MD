@@ -49,6 +49,9 @@
       </label>
     </div>
     <div class="drawer-actions-row">
+      <button id="btn-open-productivity" class="btn secondary flex-1" type="button">✓ Productividad · tareas y hábitos</button>
+    </div>
+    <div class="drawer-actions-row">
       <button id="btn-daily-note" class="btn secondary flex-1" type="button">✎ Nota diaria</button>
       <button id="btn-open-calendar" class="btn secondary flex-1" type="button">📅 Calendario</button>
     </div>
@@ -348,6 +351,39 @@
     </button>
     <div class="nav-indicator" id="nav-indicator"></div>
   </nav>
+
+
+  <section id="productivity-panel" class="productivity-panel" aria-modal="true" role="dialog" aria-labelledby="productivity-title" hidden>
+    <header class="productivity-header">
+      <div><small>NOTE2MD · ESPACIO PERSONAL</small><h2 id="productivity-title">Productividad</h2><p>Tareas, proyectos y hábitos. Todo guardado en este dispositivo.</p></div>
+      <button id="btn-close-productivity" class="circle-btn" type="button" aria-label="Cerrar">✕</button>
+    </header>
+    <div class="productivity-content">
+      <section class="productivity-section">
+        <div class="productivity-section-head"><div><h3>Mis tareas</h3><small id="productivity-task-summary">Organiza lo que sigue</small></div><span class="productivity-count" id="productivity-open-count">0</span></div>
+        <form id="productivity-task-form" class="productivity-form">
+          <input id="productivity-task-title" type="text" maxlength="140" placeholder="¿Qué necesitas hacer?" required />
+          <div class="productivity-form-grid">
+            <input id="productivity-task-project" type="text" maxlength="60" placeholder="Proyecto (opcional)" />
+            <input id="productivity-task-due" type="date" aria-label="Fecha límite" />
+            <select id="productivity-task-priority" aria-label="Prioridad"><option value="normal">Prioridad normal</option><option value="high">Alta</option><option value="low">Baja</option></select>
+          </div>
+          <button class="btn primary" type="submit">＋ Añadir tarea</button>
+        </form>
+        <div id="productivity-projects" class="productivity-projects"></div>
+        <div id="productivity-task-list" class="productivity-task-list"></div>
+      </section>
+      <section class="productivity-section">
+        <div class="productivity-section-head"><div><h3>Hábitos</h3><small>Marca cada hábito una vez al día</small></div><span class="productivity-count" id="productivity-habit-count">0</span></div>
+        <form id="productivity-habit-form" class="productivity-form habit-form">
+          <input id="productivity-habit-name" type="text" maxlength="80" placeholder="Ej. Leer 20 minutos" required />
+          <button class="btn secondary" type="submit">＋ Crear hábito</button>
+        </form>
+        <div id="productivity-habit-list" class="productivity-habit-list"></div>
+      </section>
+    </div>
+    <footer class="productivity-footer"><span>● Funciona sin conexión</span><span id="productivity-today-label"></span></footer>
+  </section>
 
   <section id="pin-lock-screen" class="pin-lock-screen" hidden aria-modal="true" role="dialog" aria-labelledby="pin-lock-title">
     <div class="pin-lock-card">
