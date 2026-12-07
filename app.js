@@ -1080,6 +1080,46 @@ async function downloadPDF() {
 }
 
 document.getElementById('btn-download-pdf')?.addEventListener('click', downloadPDF);
+
+async function downloadDOCX() {
+  const DOCX = window.Note2MDDOCX;
+  if (!DOCX) return showToast('No se pudo cargar el exportador Word');
+  try {
+    const title = (noteTitleInput.value || 'Nota sin título').trim();
+    const blocks = [...editor.children];
+    const source = blocks.length ? blocks : [editor];
+    const paragraphs = source.map((node) => {
+      const tag = node.tagName?.toLowerCase();
+      const text = (node.innerText || node.textContent || '').trim();
+      if (!text) return new DOCX.Paragraph({ children: [] });
+      const heading = tag === 'h1' ? DOCX.HeadingLevel.HEADING_1 : tag === 'h2' ? DOCX.HeadingLevel.HEADING_2 : tag === 'h3' ? DOCX.HeadingLevel.HEADING_3 : undefined;
+      return new DOCX.Paragraph({ text, heading, spacing: { after: 180 } });
+    });
+    const documentFile = new DOCX.Document({ sections: [{ properties: {}, children: [
+      new DOCX.Paragraph({ text: title, heading: DOCX.HeadingLevel.TITLE, spacing: { after: 240 } }),
+      new DOCX.Paragraph({ text: 'Exportado desde Note2MD · ' + new Date().toLocaleDateString(), style: 'Subtitle', spacing: { after: 360 } }),
+      ...paragraphs
+    ] }] });
+    const blob = await DOCX.Packer.toBlob(documentFile);
+    const slug = title.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'nota';
+    const fileName = slug + '.docx';
+    if (window.Note2MDNative?.saveAndShareDocx) {
+      const base64 = await DOCX.Packer.toBase64String(documentFile);
+      await window.Note2MDNative.saveAndShareDocx(fileName, base64);
+      showToast('Documento Word preparado para guardar o compartir');
+    } else {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a'); link.href = url; link.download = fileName; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Documento Word descargado');
+    }
+  } catch (error) {
+    console.error('Error al exportar Word', error);
+    showToast('No se pudo generar el documento Word');
+  }
+}
+document.getElementById('btn-download-docx')?.addEventListener('click', downloadDOCX);
+
 document.getElementById('btn-download-txt').addEventListener('click', () => {
   closeAllOverlays();
   downloadText();
