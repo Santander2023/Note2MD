@@ -158,7 +158,8 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
       folders.map((folder) => `<option value="${escapeHTML(folder)}">${escapeHTML(folder)}</option>`).join('');
     folderSelect.value = folders.includes(previous) ? previous : '';
   }
-  const visibleNotes = notes.filter((note) => {
+  const sourceNotes = showingTrash ? trashNotes : notes;
+  const visibleNotes = sourceNotes.filter((note) => {
     const contentText = document.createElement('div');
     contentText.innerHTML = note.content || '';
     const searchable = searchScope === 'title' ? (note.title || '') : searchScope === 'content' ? (contentText.textContent || '') : `${note.title || ''} ${contentText.textContent || ''} ${(note.tags || []).join(' ')}`;
@@ -182,8 +183,29 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
 
     const actions = document.createElement('div');
     actions.className = 'note-item-actions';
+    if (showingTrash) {
+      const restore = document.createElement('button');
+      restore.className = 'note-action-btn'; restore.type = 'button'; restore.textContent = '↩️';
+      restore.addEventListener('click', (event) => {
+        event.stopPropagation();
+        trashNotes = trashNotes.filter((item) => item.id !== note.id);
+        delete note.deletedAt; notes.unshift(note); saveTrash(); saveNotes(); renderNotesList();
+        showToast('Nota restaurada');
+      });
+      const destroy = document.createElement('button');
+      destroy.className = 'note-action-btn'; destroy.type = 'button'; destroy.textContent = '✖';
+      destroy.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (!confirm('¿Eliminar esta nota definitivamente? Esta acción no se puede deshacer.')) return;
+        trashNotes = trashNotes.filter((item) => item.id !== note.id);
+        noteVersions = noteVersions.filter((version) => version.noteId !== note.id);
+        saveTrash(); saveVersions(); renderNotesList(); showToast('Nota eliminada definitivamente');
+      });
+      actions.append(restore, destroy);
+    }
     const favorite = document.createElement('button');
     favorite.className = 'note-action-btn favorite-note-btn';
+    if (showingTrash) favorite.hidden = true;
     favorite.type = 'button';
     favorite.textContent = note.favorite ? '★' : '☆';
     favorite.setAttribute('aria-label', note.favorite ? 'Quitar de favoritos' : 'Marcar favorito');
@@ -195,6 +217,7 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
     });
     const folder = document.createElement('select');
     folder.className = 'note-folder-select';
+    if (showingTrash) folder.hidden = true;
     folder.setAttribute('aria-label', 'Carpeta de la nota');
     folder.innerHTML = '<option value="">Sin carpeta</option>' +
       folders.map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('');
@@ -207,7 +230,7 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
       renderNotesList();
     });
     actions.append(favorite, folder);
-    if (notes.length > 1) {
+    if (!showingTrash && notes.length > 0) {
       const remove = document.createElement('button');
       remove.className = 'note-action-btn delete-note-btn';
       remove.type = 'button';
@@ -219,13 +242,16 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
     li.addEventListener('click', (event) => {
       if (event.target.closest('.delete-note-btn')) {
         if (!confirm(`¿Eliminar "${note.title || 'Sin título'}"?`)) return;
+        saveVersion(note, 'Antes de enviar a la papelera', true);
         notes = notes.filter((n) => n.id !== note.id);
+        note.deletedAt = new Date().toISOString();
+        trashNotes.unshift(note);
         if (activeNoteId === note.id) activeNoteId = notes[0]?.id;
-        saveNotes();
+        saveTrash(); saveNotes();
         if (activeNoteId != null) selectNote(activeNoteId);
         else renderNotesList();
-        showToast('Nota eliminada');
-      } else if (!event.target.closest('.note-item-actions')) {
+        showToast('Nota movida a la papelera');
+      } else if (!showingTrash && !event.target.closest('.note-item-actions')) {
         selectNote(note.id);
         closeAllOverlays();
       }
@@ -298,6 +324,39 @@ document.getElementById('btn-new-folder').addEventListener('click', () => {
   showToast(`Carpeta "${folder}" creada`);
 });
 
+function openNoteHistory() {
+  const current = notes.find((note) => note.id === activeNoteId);
+  if (!current) return showToast('No hay una nota seleccionada');
+  const versions = noteVersions.filter((version) => version.noteId === current.id);
+  if (!versions.length) return showToast('Aún no hay versiones guardadas');
+  const summary = versions.map((version, index) => (index + 1) + '. ' + new Date(version.savedAt).toLocaleString() + ' - ' + version.reason).join(String.fromCharCode(10));
+  const choice = prompt('Historial de ' + (current.title || 'Sin título') + String.fromCharCode(10,10) + summary + String.fromCharCode(10,10) + 'Escribe el número de la versión que quieres recuperar:');
+  if (choice === null || !choice.trim()) return;
+  const index = Number(choice) - 1;
+  if (!Number.isInteger(index) || index < 0 || index >= versions.length) return showToast('Número de versión no válido');
+  if (!confirm('Se guardará la versión actual y se restaurará la seleccionada. ¿Continuar?')) return;
+  saveVersion(current, 'Antes de restaurar historial', true);
+  const selected = versions[index];
+  current.title = selected.title; current.content = selected.content; current.folderPath = selected.folderPath || '';
+  current.tags = Array.isArray(selected.tags) ? [...selected.tags] : []; current.favorite = Boolean(selected.favorite);
+  current.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  saveNotes(); selectNote(current.id); showToast('Versión restaurada');
+}
+document.getElementById('btn-save-version')?.addEventListener('click', () => {
+  const current = notes.find((note) => note.id === activeNoteId); if (!current) return;
+  current.title = noteTitleInput.value; current.content = editor.innerHTML;
+  saveVersion(current, 'Guardado manual', true); showToast('Versión guardada en el historial');
+});
+document.getElementById('btn-note-history')?.addEventListener('click', openNoteHistory);
+document.getElementById('btn-trash')?.addEventListener('click', () => {
+  showingTrash = !showingTrash;
+  document.getElementById('btn-trash').textContent = showingTrash ? 'Volver a documentos' : 'Papelera (' + trashNotes.length + ')';
+  document.getElementById('documents-heading').textContent = showingTrash ? 'PAPELERA' : 'TUS DOCUMENTOS';
+  document.getElementById('btn-new-folder').hidden = showingTrash;
+  document.getElementById('folder-filter').hidden = showingTrash;
+  document.getElementById('note-tags').hidden = showingTrash;
+  renderNotesList();
+});
 // Actualización en vivo
 function updateAll() {
   const html = editor.innerHTML;
@@ -309,6 +368,9 @@ function updateAll() {
   if (current) {
     current.content = html;
     current.title = noteTitleInput.value;
+    const latestVersion = noteVersions.find((version) => version.noteId === current.id);
+    const lastVersionTime = latestVersion ? Date.parse(latestVersion.savedAt) : 0;
+    if (current.content !== (latestVersion && latestVersion.content) && Date.now() - lastVersionTime > 300000) saveVersion(current, 'Guardado automático');
     current.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     saveNotes();
   }
@@ -582,7 +644,9 @@ async function exportBackup() {
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
     theme: localStorage.getItem('note2md_mobile_theme') || 'midnight',
-    notes
+    notes,
+    trashNotes,
+    noteVersions
   }, null, 2);
   const fileName = `note2md-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
   try {
@@ -626,6 +690,9 @@ document.getElementById('file-backup-import').addEventListener('change', (event)
         favorite: Boolean(note.favorite),
         updatedAt: note.updatedAt || 'Restaurado'
       }));
+      trashNotes = Array.isArray(backup.trashNotes) ? backup.trashNotes : [];
+      noteVersions = Array.isArray(backup.noteVersions) ? backup.noteVersions : [];
+      saveTrash(); saveVersions();
       if (!notes.length) notes = [{ id: Date.now(), title: 'Mi primera nota', content: '<p>Escribe aquí...</p>', updatedAt: 'Restaurado' }];
       activeNoteId = notes[0].id;
       if (['midnight', 'dracula', 'sepia', 'matrix'].includes(backup.theme)) {
