@@ -363,6 +363,18 @@ function updateAll() {
   const md = turndownService.turndown(html);
   markdownOutput.value = md;
   renderedPreview.innerHTML = DOMPurify.sanitize(marked.parse(md));
+  const previewHeadings = [...renderedPreview.querySelectorAll('h1, h2, h3')];
+  previewHeadings.forEach((heading, index) => { heading.id = 'note2md-section-' + index; });
+  if (previewHeadings.length) {
+    const tocItems = previewHeadings.map((heading, index) =>
+      '<li class="auto-toc-level-' + heading.tagName.toLowerCase() + '"><a href="#note2md-section-' + index + '">' + escapeHTML(heading.textContent.trim()) + '</a></li>'
+    ).join('');
+    const toc = document.createElement('nav');
+    toc.className = 'auto-toc';
+    toc.setAttribute('aria-label', 'Índice automático');
+    toc.innerHTML = '<strong>📑 Índice del documento</strong><ol>' + tocItems + '</ol>';
+    renderedPreview.prepend(toc);
+  }
 
   const current = notes.find((n) => n.id === activeNoteId);
   if (current) {
@@ -429,6 +441,17 @@ document.querySelectorAll('.format-strip button[data-cmd]').forEach((btn) => {
   });
 });
 
+
+document.getElementById('btn-insert-link')?.addEventListener('click', () => {
+  const url = prompt('Dirección del enlace (https://...)');
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url.trim())) return showToast('El enlace debe comenzar con https:// o http://');
+  editor.focus();
+  document.execCommand('createLink', false, url.trim());
+  updateAll();
+});
+document.getElementById('btn-insert-hr')?.addEventListener('click', () => insertBlock('<hr><p><br></p>'));
+
 function insertBlock(html) {
   editor.focus();
   document.execCommand('insertHTML', false, html);
@@ -445,11 +468,35 @@ document.getElementById('quick-code').addEventListener('click', () => {
   insertBlock('<pre><code>// código aquí</code></pre><p><br></p>');
 });
 
+
+function createNoteFromTemplate() {
+  const templates = [
+    { name: 'Nota sencilla', title: 'Nueva nota', content: '<h1>Nueva nota</h1><p>Escribe tus ideas aquí...</p>' },
+    { name: 'Reunión', title: 'Reunión', content: '<h1>Reunión</h1><p><b>Fecha:</b> </p><p><b>Participantes:</b> </p><h2>Temas tratados</h2><ul><li></li></ul><h2>Acuerdos</h2><ul><li></li></ul><h2>Próximos pasos</h2><ul><li><input type="checkbox"> </li></ul>' },
+    { name: 'Proyecto', title: 'Proyecto', content: '<h1>Proyecto</h1><p><b>Objetivo:</b> </p><h2>Descripción</h2><p></p><h2>Etapas</h2><ul><li><input type="checkbox"> Planificación</li><li><input type="checkbox"> Ejecución</li><li><input type="checkbox"> Revisión</li></ul><h2>Notas</h2><p></p>' },
+    { name: 'Estudio', title: 'Apuntes de estudio', content: '<h1>Apuntes de estudio</h1><p><b>Materia:</b> </p><p><b>Fecha:</b> </p><h2>Conceptos clave</h2><ul><li></li></ul><h2>Resumen</h2><p></p><h2>Preguntas</h2><ol><li></li></ol>' },
+    { name: 'Diario', title: 'Diario', content: '<h1>Diario</h1><p><b>Fecha:</b> ' + new Date().toLocaleDateString() + '</p><h2>¿Qué pasó hoy?</h2><p></p><h2>¿Qué aprendí?</h2><p></p><h2>Ideas para mañana</h2><ul><li></li></ul>' },
+    { name: 'Lista de tareas', title: 'Tareas', content: '<h1>Lista de tareas</h1><h2>Prioridad alta</h2><ul><li><input type="checkbox"> </li></ul><h2>En progreso</h2><ul><li><input type="checkbox"> </li></ul><h2>Completadas</h2><ul><li><input type="checkbox"> </li></ul>' }
+  ];
+  const menu = templates.map((template, index) => (index + 1) + '. ' + template.name).join(String.fromCharCode(10));
+  const choice = prompt('Crear nota desde plantilla:\n' + menu + '\n\nEscribe el número:');
+  if (choice === null || !choice.trim()) return;
+  const selected = templates[Number(choice) - 1];
+  if (!selected) return showToast('Plantilla no válida');
+  const newNote = { id: Date.now(), title: selected.title, folderPath: '', tags: [], favorite: false, content: selected.content, updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+  notes.unshift(newNote);
+  saveNotes();
+  selectNote(newNote.id);
+  closeAllOverlays();
+  showToast('Plantilla creada como nueva nota');
+}
+
 // Acciones del Bottom Sheet de Inserción
 document.querySelectorAll('.tile-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     vibrate(15);
     const action = btn.dataset.action;
+    if (action === 'template') { createNoteFromTemplate(); return; }
     closeAllOverlays();
     goToTab(0);
     if (action === 'h1') document.execCommand('formatBlock', false, 'H1');
