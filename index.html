@@ -67,65 +67,77 @@
     <ul id="notes-list" class="notes-list"></ul>
 
     <div class="drawer-footer">
-      <div class="setting-row">
-        <span>🎨 Tema visual</span>
-        <select id="theme-select" class="pill-select">
-          <option value="midnight">🌑 Midnight</option>
-          <option value="dracula">🧛 Dracula</option>
-          <option value="sepia">📜 Sepia</option>
-          <option value="matrix">🟢 Matrix</option>
-        </select>
-      </div>
-      <div class="setting-row">
-      <div class="setting-row">
-        <span>🔠 Tamaño de letra</span>
-        <select id="font-size-setting" class="pill-select"><option value="14">Pequeño</option><option value="16">Normal</option><option value="18">Grande</option><option value="20">Muy grande</option><option value="22">Extra grande</option></select>
-      </div>
-      <div class="setting-row">
-        <span>🎨 Color de acento</span>
-        <input id="accent-color-setting" type="color" value="#7c83ff" aria-label="Color de acento" />
-      </div>
-      <div class="setting-row">
-        <span>↕️ Espaciado del texto</span>
-        <select id="line-spacing-setting" class="pill-select"><option value="1.4">Compacto</option><option value="1.65">Cómodo</option><option value="1.9">Amplio</option></select>
-      </div>
-        <span>⏱️ Enfoque Pomodoro</span>
-        <button id="btn-focus-timer" class="pill-select">25:00 ▶</button>
-      </div>
-      <div class="setting-row">
-        <span>🕘 Historial de versiones</span>
-        <button id="btn-note-history" class="pill-select" type="button">Ver historial</button>
-      </div>
-      <div class="setting-row">
-        <span>💾 Guardar versión</span>
-        <button id="btn-save-version" class="pill-select" type="button">Crear versión</button>
-      </div>
-      <div class="setting-row">
-        <span>🔐 Bloqueo de seguridad con PIN</span>
-        <button id="btn-manage-pin" class="pill-select" type="button">Configurar</button>
-      </div>
-      <div class="setting-row">
-        <span>☁️ Respaldo automático local</span>
-        <button id="btn-auto-backup" class="pill-select" type="button">Desactivar</button>
-      </div>
-      <div class="setting-row">
-        <span id="auto-backup-status">Copias locales protegidas</span>
-        <button id="btn-restore-auto-backup" class="pill-select" type="button">Restaurar copia</button>
-      </div>
-      <div class="setting-row">
-        <span>🎙️ Idioma del dictado</span>
-        <select id="voice-language" class="pill-select">
-          <option value="es-BO">Español (Bolivia)</option>
-          <option value="es-ES">Español (España)</option>
-          <option value="es-MX">Español (México)</option>
-          <option value="en-US">Inglés (EE. UU.)</option>
-          <option value="pt-BR">Portugués (Brasil)</option>
-        </select>
-      </div>
-      <div class="setting-row update-setting-row">
-        <span>⬆️ Actualizaciones</span>
-        <button id="btn-check-update" class="pill-select" type="button">Buscar actualización</button>
-      </div>
+      <details class="settings-section">
+        <summary><span>⚙️ Configuración</span><span class="settings-hint">Temas y preferencias</span></summary>
+        <div class="settings-content">
+          <div class="settings-group-title">Apariencia</div>
+          <div class="setting-row">
+            <span>🎨 Tema visual</span>
+            <select id="theme-select" class="pill-select">
+              <option value="midnight">🌑 Midnight</option>
+              <option value="dracula">🧛 Dracula</option>
+              <option value="sepia">📜 Sepia</option>
+              <option value="matrix">🟢 Matrix</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>🔠 Tamaño de letra</span>
+            <select id="font-size-setting" class="pill-select"><option value="14">Pequeño</option><option value="16">Normal</option><option value="18">Grande</option><option value="20">Muy grande</option><option value="22">Extra grande</option></select>
+          </div>
+          <div class="setting-row">
+            <span>🎨 Color de acento</span>
+            <input id="accent-color-setting" type="color" value="#7c83ff" aria-label="Color de acento" />
+          </div>
+          <div class="setting-row">
+            <span>↕️ Espaciado del texto</span>
+            <select id="line-spacing-setting" class="pill-select"><option value="1.4">Compacto</option><option value="1.65">Cómodo</option><option value="1.9">Amplio</option></select>
+          </div>
+
+          <div class="settings-group-title">Productividad</div>
+          <div class="setting-row">
+            <span>⏱️ Enfoque Pomodoro</span>
+            <button id="btn-focus-timer" class="pill-select">25:00 ▶</button>
+          </div>
+          <div class="setting-row">
+            <span>🕘 Historial de versiones</span>
+            <button id="btn-note-history" class="pill-select" type="button">Ver historial</button>
+          </div>
+          <div class="setting-row">
+            <span>💾 Guardar versión</span>
+            <button id="btn-save-version" class="pill-select" type="button">Crear versión</button>
+          </div>
+
+          <div class="settings-group-title">Seguridad y respaldos</div>
+          <div class="setting-row">
+            <span>🔐 Bloqueo de seguridad con PIN</span>
+            <button id="btn-manage-pin" class="pill-select" type="button">Configurar</button>
+          </div>
+          <div class="setting-row">
+            <span>☁️ Respaldo automático local</span>
+            <button id="btn-auto-backup" class="pill-select" type="button">Desactivar</button>
+          </div>
+          <div class="setting-row">
+            <span id="auto-backup-status">Copias locales protegidas</span>
+            <button id="btn-restore-auto-backup" class="pill-select" type="button">Restaurar copia</button>
+          </div>
+
+          <div class="settings-group-title">Idioma y aplicación</div>
+          <div class="setting-row">
+            <span>🎙️ Idioma del dictado</span>
+            <select id="voice-language" class="pill-select">
+              <option value="es-BO">Español (Bolivia)</option>
+              <option value="es-ES">Español (España)</option>
+              <option value="es-MX">Español (México)</option>
+              <option value="en-US">Inglés (EE. UU.)</option>
+              <option value="pt-BR">Portugués (Brasil)</option>
+            </select>
+          </div>
+          <div class="setting-row update-setting-row">
+            <span>⬆️ Actualizaciones</span>
+            <button id="btn-check-update" class="pill-select" type="button">Buscar actualización</button>
+          </div>
+        </div>
+      </details>
     </div>
   </aside>
 
