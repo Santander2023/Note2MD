@@ -644,13 +644,47 @@ function updateAll() {
 
   const wordGoal = Math.max(100, Number(localStorage.getItem('note2md_word_goal') || 500));
   const goalProgress = Math.min(100, Math.round((words / wordGoal) * 100));
+
+  // Registro local de actividad: evolución del total de palabras de la biblioteca.
+  const activityKey = 'note2md_writing_activity';
+  const now = new Date();
+  const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const libraryWords = notes.reduce((total, note) => {
+    const holder = document.createElement('div');
+    holder.innerHTML = note.content || '';
+    const contentText = (holder.innerText || holder.textContent || '').trim();
+    return total + (contentText ? contentText.split(/\\s+/).length : 0);
+  }, 0);
+  let activity = {};
+  try { activity = JSON.parse(localStorage.getItem(activityKey) || '{}'); } catch { activity = {}; }
+  activity[todayKey] = { words: libraryWords, notes: notes.length };
+  const activityDays = Object.keys(activity).sort().slice(-90);
+  activity = Object.fromEntries(activityDays.map((day) => [day, activity[day]]));
+  localStorage.setItem(activityKey, JSON.stringify(activity));
+  const lastSeven = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(); date.setDate(date.getDate() - (6 - index));
+    const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    return { key, label: date.toLocaleDateString(undefined, { weekday: 'short' }).replace('.', ''), words: Number(activity[key]?.words || 0) };
+  });
+  const chartMax = Math.max(1, ...lastSeven.map((day) => day.words));
+  let streak = 0;
+  for (let offset = 0; offset < 90; offset++) {
+    const date = new Date(); date.setDate(date.getDate() - offset);
+    const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    if (activity[key]) streak++; else break;
+  }
+  const activeDays = lastSeven.filter((day) => day.words > 0).length;
+  const activityBars = lastSeven.map((day) => {
+    const height = day.words ? Math.max(6, Math.round(day.words / chartMax * 100)) : 3;
+    return '<div class="activity-day"><div class="activity-bar-track"><span style="height:' + height + '%"></span></div><small>' + escapeHTML(day.label) + '</small><b>' + day.words + '</b></div>';
+  }).join('');
   insightsView.innerHTML = `
     <div class="writing-goal">
       <div class="writing-goal-head"><div><span>OBJETIVO DE ESCRITURA</span><strong>${words} / ${wordGoal} palabras</strong></div><button id="btn-set-word-goal" type="button">Cambiar</button></div>
       <div class="writing-goal-track"><span style="width:${goalProgress}%"></span></div>
       <small>${goalProgress >= 100 ? 'Objetivo alcanzado. Buen trabajo.' : 'Llevas el ' + goalProgress + '% de tu objetivo'}</small>
     </div>
-    <div class="insights-grid">
+    <div class="insight-card writing-activity">\n      <div class="activity-heading"><div><h4>Actividad de escritura</h4><p>Palabras en toda tu biblioteca</p></div><span class="activity-streak">🔥 ${streak} días</span></div>\n      <div class="activity-chart">${activityBars}</div>\n      <small class="activity-caption">${activeDays} de los últimos 7 días con actividad · ${libraryWords} palabras actualmente</small>\n    </div>\n    <div class="insights-grid">
       <div class="insight-card"><h4>Palabras</h4><p>${words}</p></div>
       <div class="insight-card"><h4>Lectura Est.</h4><p>~${readMin} min</p></div>
       <div class="insight-card"><h4>Pendientes</h4><p>${tasksPending}</p></div>
