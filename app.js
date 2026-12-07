@@ -975,12 +975,17 @@ document.getElementById('btn-make-summary')?.addEventListener('click', () => {
   showToast('Resumen preliminar insertado. Comprueba que conserve el sentido.');
 });
 
-// Temas visuales
-document.getElementById('theme-select').addEventListener('change', (e) => {
-  document.documentElement.setAttribute('data-theme', e.target.value);
-  localStorage.setItem('note2md_mobile_theme', e.target.value);
-  showToast('🎨 Tema actualizado');
-});
+// Temas visuales: conserva los temas anteriores y añade modo oscuro completo.
+const themeSelect = document.getElementById('theme-select');
+function applyTheme(theme, notify = false) {
+  const validThemes = ['midnight', 'dark', 'dracula', 'sepia', 'matrix'];
+  const selected = validThemes.includes(theme) ? theme : 'midnight';
+  document.documentElement.setAttribute('data-theme', selected);
+  if (themeSelect) themeSelect.value = selected;
+  localStorage.setItem('note2md_mobile_theme', selected);
+  if (notify) showToast(selected === 'dark' ? '🌙 Modo oscuro activado' : '☀️ Tema actualizado');
+}
+themeSelect?.addEventListener('change', (event) => applyTheme(event.target.value, true));
 
 
 function applyPersonalization() {
@@ -1280,34 +1285,69 @@ document.getElementById('file-import').addEventListener('change', (e) => {
   reader.readAsText(file);
 });
 
-// Comprobar actualizaciones publicadas de forma segura desde GitHub Releases.
+// Comprobación automática y manual de actualizaciones publicadas en GitHub Releases.
+const UPDATE_ASSET_KEY = 'note2md_last_update_asset_id';
+const UPDATE_CHECK_KEY = 'note2md_last_update_check';
+async function checkForUpdates({ automatic = false } = {}) {
+  const response = await fetch('https://api.github.com/repos/Santander2023/Note2MD/releases/tags/android-latest', {
+    headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store'
+  });
+  if (!response.ok) throw new Error('No hay una versión publicada o no se pudo consultar');
+  const release = await response.json();
+  const apk = (release.assets || []).find((asset) => asset.name === 'app-release.apk');
+  if (!apk) throw new Error('La versión todavía no tiene APK firmado');
+
+  const previousAssetId = localStorage.getItem(UPDATE_ASSET_KEY);
+  if (automatic) {
+    localStorage.setItem(UPDATE_CHECK_KEY, String(Date.now()));
+    // La primera consulta establece la versión de referencia sin generar un aviso falso.
+    if (!previousAssetId) {
+      localStorage.setItem(UPDATE_ASSET_KEY, String(apk.id));
+      return;
+    }
+    if (previousAssetId !== String(apk.id)) {
+      localStorage.setItem(UPDATE_ASSET_KEY, String(apk.id));
+      if (window.Note2MDNative?.notifyUpdateAvailable) {
+        await window.Note2MDNative.notifyUpdateAvailable(release.name || 'Nueva versión de Note2MD');
+      } else {
+        showToast('🔔 Hay una actualización disponible. Abre Configuración > Actualizaciones.');
+      }
+    }
+    return;
+  }
+
+  const notesText = release.body ? `\\n\\nNovedades:\\n${release.body.slice(0, 700)}` : '';
+  if (!confirm(`Versión publicada: ${release.name || release.tag_name}.${notesText}\\n\\nSe abrirá la descarga del APK. Instálala encima de la aplicación existente; no la desinstales.`)) return;
+  if (window.Note2MDNative?.openExternal) await window.Note2MDNative.openExternal(apk.browser_download_url);
+  else window.open(apk.browser_download_url, '_blank', 'noopener');
+  localStorage.setItem(UPDATE_ASSET_KEY, String(apk.id));
+  showToast('Descarga iniciada. Instala la actualización sin desinstalar.');
+}
 document.getElementById('btn-check-update')?.addEventListener('click', async (event) => {
   const button = event.currentTarget;
   const originalText = button.textContent;
   button.disabled = true;
   button.textContent = 'Buscando...';
   try {
-    const response = await fetch('https://api.github.com/repos/Santander2023/Note2MD/releases/tags/android-latest', {
-      headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store'
-    });
-    if (!response.ok) throw new Error('No hay una versión publicada o no se pudo consultar');
-    const release = await response.json();
-    const apk = (release.assets || []).find((asset) => asset.name === 'app-release.apk');
-    if (!apk) throw new Error('La versión todavía no tiene APK firmado');
-    const notesText = release.body ? `\\n\\nNovedades:\\n${release.body.slice(0, 700)}` : '';
-    if (!confirm(`Hay una versión disponible: ${release.name || release.tag_name}.${notesText}\\n\\nSe abrirá la descarga del APK. Después Android te pedirá confirmar la instalación. No desinstales la aplicación.`)) return;
-    if (window.Note2MDNative?.openExternal) await window.Note2MDNative.openExternal(apk.browser_download_url);
-    else window.open(apk.browser_download_url, '_blank', 'noopener');
-    showToast('Descarga iniciada. Instala la actualización sin desinstalar.');
+    await checkForUpdates();
+    showToast('Comprobación finalizada');
   } catch (error) {
     console.error(error); showToast(error.message || 'No se pudo buscar actualizaciones');
   } finally { button.disabled = false; button.textContent = originalText; }
 });
 
-// Cargar tema e iniciar
-const savedTheme = localStorage.getItem('note2md_mobile_theme');
-if (savedTheme) {
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  document.getElementById('theme-select').value = savedTheme;
+// Comprueba al abrir y al volver a primer plano, con un intervalo mínimo de seis horas.
+async function automaticUpdateCheck() {
+  const lastCheck = Number(localStorage.getItem(UPDATE_CHECK_KEY) || 0);
+  if (Date.now() - lastCheck < 6 * 60 * 60 * 1000) return;
+  try { await checkForUpdates({ automatic: true }); }
+  catch (error) { console.info('Comprobación automática de actualizaciones omitida:', error.message); }
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) automaticUpdateCheck(); });
+window.addEventListener('focus', automaticUpdateCheck);
+
+// Cargar tema e iniciar
+const savedTheme = localStorage.getItem('note2md_mobile_theme') || 'midnight';
+applyTheme(savedTheme);
 selectNote(activeNoteId);
+automaticUpdateCheck();
