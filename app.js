@@ -233,6 +233,8 @@ function closeAllOverlays() {
 }
 
 backdrop.addEventListener('click', closeAllOverlays);
+document.getElementById('btn-close-sheet')?.addEventListener('click', closeAllOverlays);
+document.querySelector('.sheet-handle')?.addEventListener('click', closeAllOverlays);
 
 document.getElementById('btn-open-drawer').addEventListener('click', () => {
   vibrate();
