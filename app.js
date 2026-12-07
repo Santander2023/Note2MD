@@ -12,7 +12,7 @@ turndownService.addRule('taskList', {
 let notes = [];
 try {
   const storedNotes = JSON.parse(localStorage.getItem('note2md_mobile_notes') || 'null');
-  notes = Array.isArray(storedNotes) ? storedNotes : [];
+  notes = Array.isArray(storedNotes) ? storedNotes.map((note) => ({ ...note, folderPath: note.folderPath ?? note.folder ?? '', tags: Array.isArray(note.tags) ? note.tags : [] })) : [];
 } catch { notes = []; }
 if (!notes.length) notes = [
   {
@@ -130,9 +130,11 @@ function saveNotes() {
 function renderNotesList(filter = document.getElementById('search-notes')?.value || '') {
   const list = document.getElementById('notes-list');
   const folderFilter = document.getElementById('folder-filter')?.value || '';
+  const searchScope = document.getElementById('search-scope')?.value || 'all';
+  const favoritesOnly = document.getElementById('favorites-only')?.checked || false;
   const query = filter.trim().toLocaleLowerCase();
   list.innerHTML = '';
-  const folders = [...new Set(notes.map((n) => n.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const folders = [...new Set(notes.map((n) => n.folderPath ?? n.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const folderSelect = document.getElementById('folder-filter');
   if (folderSelect) {
     const previous = folderSelect.value;
@@ -143,8 +145,10 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
   const visibleNotes = notes.filter((note) => {
     const contentText = document.createElement('div');
     contentText.innerHTML = note.content || '';
-    const matches = `${note.title || ''} ${contentText.textContent || ''}`.toLocaleLowerCase().includes(query);
-    return matches && (!folderFilter || (note.folder || '') === folderFilter);
+    const searchable = searchScope === 'title' ? (note.title || '') : searchScope === 'content' ? (contentText.textContent || '') : `${note.title || ''} ${contentText.textContent || ''} ${(note.tags || []).join(' ')}`;
+    const matches = searchable.toLocaleLowerCase().includes(query);
+    const path = note.folderPath ?? note.folder ?? '';
+    return matches && (!folderFilter || path === folderFilter) && (!favoritesOnly || Boolean(note.favorite));
   });
   visibleNotes.forEach((note) => {
     const li = document.createElement('li');
@@ -156,7 +160,7 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
     title.textContent = `${note.favorite ? '★ ' : ''}${note.title || 'Sin título'}`;
     const date = document.createElement('div');
     date.className = 'note-item-date';
-    date.textContent = [note.folder || 'Sin carpeta', note.updatedAt || ''].filter(Boolean).join(' · ');
+    date.textContent = [note.folderPath ?? note.folder || 'Sin carpeta', (note.tags || []).map((tag) => `#${tag}`).join(' '), note.updatedAt || ''].filter(Boolean).join(' · ');
     details.append(title, date);
     li.appendChild(details);
 
@@ -178,10 +182,11 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
     folder.setAttribute('aria-label', 'Carpeta de la nota');
     folder.innerHTML = '<option value="">Sin carpeta</option>' +
       folders.map((name) => `<option value="${escapeHTML(name)}">${escapeHTML(name)}</option>`).join('');
-    folder.value = note.folder || '';
+    folder.value = note.folderPath ?? note.folder ?? '';
     folder.addEventListener('click', (event) => event.stopPropagation());
     folder.addEventListener('change', (event) => {
-      note.folder = event.target.value;
+      note.folderPath = event.target.value;
+      delete note.folder;
       saveNotes();
       renderNotesList();
     });
@@ -224,6 +229,8 @@ function selectNote(id) {
   const note = notes.find((n) => n.id === id);
   if (!note) return;
   noteTitleInput.value = note.title;
+  const tagsInput = document.getElementById('note-tags');
+  if (tagsInput) tagsInput.value = (note.tags || []).join(', ');
   editor.innerHTML = DOMPurify.sanitize(note.content || '');
   renderNotesList();
   updateAll();
@@ -233,7 +240,8 @@ document.getElementById('btn-new-note').addEventListener('click', () => {
   const newNote = {
     id: Date.now(),
     title: `Nota #${notes.length + 1}`,
-    folder: '',
+    folderPath: '',
+    tags: [],
     favorite: false,
     content: '<p>Escribe aquí...</p>',
     updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -247,17 +255,28 @@ document.getElementById('btn-new-note').addEventListener('click', () => {
 
 document.getElementById('search-notes').addEventListener('input', (e) => renderNotesList(e.target.value));
 document.getElementById('folder-filter').addEventListener('change', () => renderNotesList());
+document.getElementById('search-scope').addEventListener('change', () => renderNotesList());
+document.getElementById('favorites-only').addEventListener('change', () => renderNotesList());
+document.getElementById('note-tags').addEventListener('change', (event) => {
+  const current = notes.find((note) => note.id === activeNoteId);
+  if (!current) return;
+  current.tags = [...new Set(event.target.value.split(',').map((tag) => tag.trim().replace(/^#/, '').slice(0, 24)).filter(Boolean))].slice(0, 12);
+  saveNotes();
+  renderNotesList();
+  showToast('Etiquetas guardadas');
+});
 document.getElementById('btn-new-folder').addEventListener('click', () => {
   const name = prompt('Nombre de la nueva carpeta:');
   if (!name || !name.trim()) return;
-  const folder = name.trim().slice(0, 40);
-  if (notes.some((note) => note.folder === folder)) {
+  const folder = name.trim().split('/').map((part) => part.trim()).filter(Boolean).slice(0, 5).join('/').slice(0, 120);
+  if (!folder) return;
+  if (notes.some((note) => (note.folderPath ?? note.folder ?? '') === folder)) {
     document.getElementById('folder-filter').value = folder;
     renderNotesList();
     return showToast('Esa carpeta ya existe');
   }
   const current = notes.find((note) => note.id === activeNoteId);
-  if (current) current.folder = folder;
+  if (current) current.folderPath = folder;
   saveNotes();
   renderNotesList();
   showToast(`Carpeta "${folder}" creada`);
@@ -586,7 +605,8 @@ document.getElementById('file-backup-import').addEventListener('change', (event)
         id: note.id ?? (Date.now() + index),
         title: note.title,
         content: DOMPurify.sanitize(note.content),
-        folder: typeof note.folder === 'string' ? note.folder : '',
+        folderPath: typeof note.folderPath === 'string' ? note.folderPath : (typeof note.folder === 'string' ? note.folder : ''),
+        tags: Array.isArray(note.tags) ? note.tags.filter((tag) => typeof tag === 'string').slice(0, 12) : [],
         favorite: Boolean(note.favorite),
         updatedAt: note.updatedAt || 'Restaurado'
       }));
