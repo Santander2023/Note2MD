@@ -103,8 +103,10 @@ jobs:
           @CapacitorPlugin(name = "Note2MDWidget")
           public class Note2MDWidgetPlugin extends Plugin {
               @PluginMethod public void update(PluginCall call) {
-                  String title = call.getString("title", "Note2MD");
-                  String preview = call.getString("preview", "Tus notas, siempre a mano.");
+                  String title = call.getString("title");
+                  String preview = call.getString("preview");
+                  if (title == null || title.isEmpty()) title = "Note2MD";
+                  if (preview == null || preview.isEmpty()) preview = "Tus notas, siempre a mano.";
                   SharedPreferences prefs = getContext().getSharedPreferences("note2md_widget", Context.MODE_PRIVATE);
                   prefs.edit().putString("title", title).putString("preview", preview).apply();
                   Note2MDWidgetProvider.updateAll(getContext());
