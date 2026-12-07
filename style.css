@@ -879,3 +879,41 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+
+/* Funciones nuevas y acceso permanente a actualizaciones */
+.drawer-footer {
+  max-height: 48dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.update-access {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 10px;
+  border-top: 1px solid var(--border);
+}
+.update-access strong, .update-access small { display:block; }
+.update-access strong { font-size: .82rem; font-weight: 650; }
+.update-access small { margin-top: 3px; color: var(--muted); font-size: .68rem; line-height: 1.35; }
+.update-access .btn { flex-shrink:0; min-width:74px; }
+#btn-daily-note { border-color: var(--border); background: var(--surface-2); }
+.writing-goal {
+  padding: 1rem;
+  margin-bottom: .85rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.writing-goal-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.writing-goal-head span { display:block; color:var(--muted); font-size:.64rem; letter-spacing:.07em; margin-bottom:5px; }
+.writing-goal-head strong { font-size:.95rem; font-weight:650; }
+.writing-goal-head button {
+  border:1px solid var(--border); border-radius:7px; padding:6px 9px;
+  background:transparent; color:var(--text); font-size:.72rem;
+}
+.writing-goal-track { height:5px; margin:12px 0 7px; overflow:hidden; border-radius:9px; background:var(--surface-2); }
+.writing-goal-track span { display:block; height:100%; border-radius:9px; background:var(--primary); transition:width .2s ease; }
+.writing-goal > small { color:var(--muted); font-size:.7rem; }
