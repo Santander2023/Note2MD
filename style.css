@@ -1,13 +1,13 @@
 :root {
-  --bg: #171b18;
-  --surface: #202621;
-  --surface-2: #29312b;
-  --border: #39443b;
-  --text: #e8ece7;
-  --muted: #a3ada3;
-  --primary: #91a88e;
-  --accent: #b9c9ad;
-  --code-bg: #121713;
+  --bg: #f5f4ef;
+  --surface: #fffefa;
+  --surface-2: #eeede6;
+  --border: #deddd4;
+  --text: #292b27;
+  --muted: #77786f;
+  --primary: #66775f;
+  --accent: #465541;
+  --code-bg: #eeede7;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -957,3 +957,140 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .glow-btn { border: 1px solid var(--border); box-shadow: none !important; }
 #btn-open-tools { font-size: 1.2rem; }
 .drawer-footer, .settings-content { scrollbar-color: var(--border) transparent; }
+
+
+/* Note2MD · estilo editorial: papel, tipografía y jerarquía tranquila */
+:root {
+  --ui-radius: 7px;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: -.01em;
+}
+.mobile-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  min-height: 66px;
+}
+.note-title-input {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.meta-micro { font-size: .68rem; color: var(--muted); }
+.dot-online { color: #66805e; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 7px;
+  background: transparent; border: 1px solid transparent;
+  color: var(--muted);
+}
+.icon-btn:active { background: var(--surface-2); transform: none; }
+.drawer { background: var(--surface); border-right-color: var(--border); }
+.drawer-header { border-bottom-color: var(--border); }
+.drawer-brand h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.2rem; font-weight: 600; letter-spacing: -.03em;
+}
+.logo-pulse { background: transparent; border-color: var(--border); color: var(--text); }
+.drawer-search input, .folder-filter, .tags-input {
+  background: var(--bg); border-color: var(--border); border-radius: 6px;
+}
+.btn, .pill-select, .folder-add-btn, .chip-btn, .tile-btn, .list-action-btn {
+  border-radius: 6px; box-shadow: none; font-weight: 550;
+}
+.btn.primary, .chip-btn.primary {
+  background: #596b53; border-color: #596b53; color: #fff;
+}
+.btn.secondary, .pill-select, .folder-add-btn {
+  background: var(--surface); border: 1px solid var(--border); color: var(--text);
+}
+.notes-list { padding: .35rem .8rem; }
+.note-item {
+  background: transparent; border: 1px solid transparent;
+  border-radius: 6px; margin-bottom: 2px; padding: .7rem .65rem;
+}
+.note-item.active {
+  background: #eeefe8; border-color: #e1e3d9;
+}
+.note-item-title { font-weight: 600; color: var(--text); }
+.documents-toolbar .section-label {
+  color: var(--muted); font-size: .66rem; letter-spacing: .1em;
+}
+.editor, .rendered-view {
+  max-width: 760px; margin-inline: auto; width: 100%;
+  padding: 2rem clamp(1.25rem, 5vw, 3rem) 6rem;
+  color: var(--text); line-height: 1.8;
+}
+.editor { font-family: Georgia, "Times New Roman", serif; font-size: 1.08rem; }
+.editor h1, .rendered-view h1,
+.editor h2, .rendered-view h2,
+.editor h3, .rendered-view h3 {
+  font-family: Georgia, "Times New Roman", serif;
+  color: #30372e; letter-spacing: -.035em; line-height: 1.25;
+}
+.editor h1, .rendered-view h1 { font-size: 2rem; margin: .5rem 0 1rem; }
+.editor h2, .rendered-view h2 { font-size: 1.5rem; margin: 1.6rem 0 .65rem; }
+.editor h3, .rendered-view h3 { font-size: 1.2rem; margin: 1.25rem 0 .5rem; }
+.editor p, .rendered-view p { margin: 0 0 1rem; }
+.editor blockquote, .rendered-view blockquote {
+  border-left: 2px solid #9aa58f; background: #f0f0e9;
+  color: #62685e; padding: .8rem 1rem; margin: 1.2rem 0;
+}
+.editor pre, .rendered-view pre, #markdown-output {
+  background: var(--code-bg); color: #394238; border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.format-strip {
+  background: var(--surface); border-top-color: var(--border);
+}
+.format-strip button {
+  border: 0; border-radius: 5px; background: transparent; color: var(--muted);
+}
+.format-strip button:active { background: var(--surface-2); color: var(--text); }
+.fab {
+  width: 42px; height: 42px; right: 1rem; bottom: calc(108px + var(--safe-bottom));
+  border-radius: 7px; background: #596b53; color: white;
+  box-shadow: 0 2px 6px rgba(40,45,35,.12); font-size: 1.1rem;
+}
+.bottom-nav {
+  background: var(--surface); border-top-color: var(--border);
+}
+.nav-item { color: #85877d; }
+.nav-item.active { color: #52664d; }
+.nav-icon { font-size: 1rem; }
+.nav-label { font-size: .67rem; font-weight: 550; }
+.nav-indicator { height: 2px; background: #66775f; }
+.settings-section { background: transparent; border-color: var(--border); border-radius: 6px; }
+.settings-section > summary { font-weight: 600; }
+.settings-group-title {
+  color: #74796c; border-top-color: var(--border);
+  letter-spacing: .09em; font-size: .64rem;
+}
+.settings-hint { color: var(--muted); }
+.setting-row { color: var(--text); }
+.update-access { border-top-color: var(--border); }
+.update-access .btn { min-height: 36px; }
+.insight-card, .writing-goal, .tool-card {
+  background: var(--surface); border-color: var(--border); border-radius: 7px;
+}
+.insight-card p { color: #465541; }
+.keyword-pill { background: var(--surface-2); color: #465541; border-radius: 5px; }
+.bottom-sheet {
+  background: var(--surface); border-color: var(--border);
+  border-radius: 10px 10px 0 0; box-shadow: 0 -4px 16px rgba(40,45,35,.12);
+}
+.tile-btn, .list-action-btn { background: var(--surface); border-color: var(--border); }
+.toast {
+  background: #343c31; color: #fff; border-radius: 6px; box-shadow: none;
+}
+.backdrop { background: rgba(35,38,32,.38); backdrop-filter: none; }
+.pin-lock-screen { background: #f5f4ef; color: #292b27; }
+.pin-lock-card { background: #fffefa; border: 1px solid #deddd4; color: #292b27; box-shadow: 0 8px 28px rgba(40,45,35,.12); }
+.pin-lock-card p { color: #77786f; }
+#pin-unlock-input { background: #f5f4ef; color: #292b27; border-color: #deddd4; }
+@media (prefers-color-scheme: dark) {
+  /* La apariencia editorial clara se mantiene constante salvo elección de otro tema. */
+}
