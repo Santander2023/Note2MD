@@ -6,11 +6,13 @@ import TurndownService from 'turndown';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { createWorker } from 'tesseract.js';
+import { jsPDF } from 'jspdf';
 
 window.TurndownService = TurndownService;
 window.marked = marked;
 window.DOMPurify = DOMPurify;
 window.Note2MDOCR = { createWorker };
+window.Note2MDPDF = jsPDF;
 
 if (window.Capacitor?.isNativePlatform?.()) {
   StatusBar.setOverlaysWebView({ overlay: false }).catch(() => {});
@@ -21,6 +23,10 @@ if (window.Capacitor?.isNativePlatform?.()) {
 
 window.Note2MDNative = {
   async openExternal(url) { await Browser.open({ url, presentationStyle: 'popover' }); },
+  async saveAndSharePdf(fileName, base64) {
+    const result = await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Cache });
+    await Share.share({ title: 'PDF de Note2MD', text: 'Documento exportado desde Note2MD.', files: [result.uri], dialogTitle: 'Guardar o compartir PDF' });
+  },
   async saveAndShareText(fileName, content) {
     const result = await Filesystem.writeFile({
       path: fileName,
