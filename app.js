@@ -1457,3 +1457,104 @@ const savedTheme = localStorage.getItem('note2md_mobile_theme') || 'midnight';
 applyTheme(savedTheme);
 selectNote(activeNoteId);
 automaticUpdateCheck();
+
+
+/* Productividad local: tareas, proyectos y hábitos sin conexión. */
+const PRODUCTIVITY_TASKS_KEY = 'note2md_productivity_tasks_v1';
+const PRODUCTIVITY_HABITS_KEY = 'note2md_productivity_habits_v1';
+let productivityTasks = [];
+let productivityHabits = [];
+try { productivityTasks = JSON.parse(localStorage.getItem(PRODUCTIVITY_TASKS_KEY) || '[]'); if (!Array.isArray(productivityTasks)) productivityTasks = []; } catch {}
+try { productivityHabits = JSON.parse(localStorage.getItem(PRODUCTIVITY_HABITS_KEY) || '[]'); if (!Array.isArray(productivityHabits)) productivityHabits = []; } catch {}
+function saveProductivityTasks() { localStorage.setItem(PRODUCTIVITY_TASKS_KEY, JSON.stringify(productivityTasks)); }
+function saveProductivityHabits() { localStorage.setItem(PRODUCTIVITY_HABITS_KEY, JSON.stringify(productivityHabits)); }
+function productivityDateKey(date = new Date()) {
+  return date.getFullYear() + '-' + String(date.getMonth()+1).padStart(2,'0') + '-' + String(date.getDate()).padStart(2,'0');
+}
+function renderProductivity() {
+  const taskList = document.getElementById('productivity-task-list');
+  const habitList = document.getElementById('productivity-habit-list');
+  if (!taskList || !habitList) return;
+  const today = productivityDateKey();
+  const open = productivityTasks.filter((task) => task.status !== 'done');
+  document.getElementById('productivity-open-count').textContent = String(open.length);
+  document.getElementById('productivity-task-summary').textContent = productivityTasks.length ? productivityTasks.filter((task) => task.status === 'done').length + ' de ' + productivityTasks.length + ' completadas' : 'Organiza lo que sigue';
+  const projects = [...new Set(productivityTasks.map((task) => (task.project || '').trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+  document.getElementById('productivity-projects').innerHTML = projects.length
+    ? '<div class="productivity-project-label">PROYECTOS</div>' + projects.map((project) => '<span class="productivity-project-chip">' + escapeHTML(project) + ' · ' + productivityTasks.filter((task) => task.project === project && task.status !== 'done').length + '</span>').join('')
+    : '';
+  const priorityLabels = { high: 'Alta', normal: 'Normal', low: 'Baja' };
+  taskList.innerHTML = productivityTasks.length ? productivityTasks.slice().sort((a,b) => (a.status === 'done') - (b.status === 'done') || (a.due || '9999').localeCompare(b.due || '9999')).map((task) => {
+    const overdue = task.due && task.due < today && task.status !== 'done';
+    const statusLabel = task.status === 'done' ? 'Completada' : task.status === 'doing' ? 'En curso' : 'Pendiente';
+    return '<article class="productivity-task ' + (task.status === 'done' ? 'is-done' : '') + '">' +
+      '<button type="button" class="productivity-task-status" data-task-status="' + escapeHTML(task.id) + '" aria-label="Cambiar estado">' + (task.status === 'done' ? '✓' : task.status === 'doing' ? '◷' : '○') + '</button>' +
+      '<div class="productivity-task-main"><strong>' + escapeHTML(task.title) + '</strong><small>' + [task.project ? '▦ ' + escapeHTML(task.project) : '', task.due ? '📅 ' + escapeHTML(task.due) : '', priorityLabels[task.priority] || 'Normal', statusLabel].filter(Boolean).join(' · ') + '</small>' +
+      (overdue ? '<em>Vencida</em>' : '') + '</div><button type="button" class="productivity-delete" data-task-delete="' + escapeHTML(task.id) + '" aria-label="Eliminar tarea">×</button></article>';
+  }).join('') : '<p class="productivity-empty">Todavía no hay tareas. Añade la primera arriba.</p>';
+  document.getElementById('productivity-habit-count').textContent = String(productivityHabits.length);
+  habitList.innerHTML = productivityHabits.length ? productivityHabits.map((habit) => {
+    const done = (habit.checks || []).includes(today);
+    const streak = (() => { let count = 0; for (let offset=0; offset<365; offset++) { const d=new Date(); d.setDate(d.getDate()-offset); if ((habit.checks || []).includes(productivityDateKey(d))) count++; else if (offset>0) break; } return count; })();
+    return '<article class="productivity-habit"><button type="button" class="productivity-habit-check ' + (done ? 'checked' : '') + '" data-habit-check="' + escapeHTML(habit.id) + '" aria-label="Marcar hábito">' + (done ? '✓' : '') + '</button><div class="productivity-task-main"><strong>' + escapeHTML(habit.name) + '</strong><small>🔥 ' + streak + ' días de racha</small></div><button type="button" class="productivity-delete" data-habit-delete="' + escapeHTML(habit.id) + '" aria-label="Eliminar hábito">×</button></article>';
+  }).join('') : '<p class="productivity-empty">Crea hábitos pequeños que quieras mantener.</p>';
+  document.getElementById('productivity-today-label').textContent = new Date().toLocaleDateString('es', { weekday:'long', day:'numeric', month:'long' });
+}
+const productivityPanel = document.getElementById('productivity-panel');
+document.getElementById('btn-open-productivity')?.addEventListener('click', () => {
+  renderProductivity(); productivityPanel.hidden = false; closeAllOverlays();
+});
+document.getElementById('btn-close-productivity')?.addEventListener('click', () => { productivityPanel.hidden = true; });
+document.getElementById('productivity-task-form')?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const title = document.getElementById('productivity-task-title').value.trim();
+  if (!title) return;
+  productivityTasks.unshift({
+    id: 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2,7),
+    title, project: document.getElementById('productivity-task-project').value.trim(),
+    due: document.getElementById('productivity-task-due').value,
+    priority: document.getElementById('productivity-task-priority').value,
+    status: 'todo', createdAt: new Date().toISOString()
+  });
+  saveProductivityTasks(); event.target.reset(); renderProductivity(); showToast('Tarea guardada en este dispositivo');
+});
+document.getElementById('productivity-habit-form')?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const input = document.getElementById('productivity-habit-name');
+  const name = input.value.trim(); if (!name) return;
+  productivityHabits.push({ id: 'habit-' + Date.now(), name, checks: [], createdAt: new Date().toISOString() });
+  saveProductivityHabits(); input.value = ''; renderProductivity(); showToast('Hábito creado');
+});
+document.getElementById('productivity-task-list')?.addEventListener('click', (event) => {
+  const statusButton = event.target.closest('[data-task-status]');
+  const deleteButton = event.target.closest('[data-task-delete]');
+  if (statusButton) {
+    const task = productivityTasks.find((item) => item.id === statusButton.dataset.taskStatus);
+    if (task) task.status = task.status === 'todo' ? 'doing' : task.status === 'doing' ? 'done' : 'todo';
+    saveProductivityTasks(); renderProductivity();
+  }
+  if (deleteButton) {
+    productivityTasks = productivityTasks.filter((item) => item.id !== deleteButton.dataset.taskDelete);
+    saveProductivityTasks(); renderProductivity();
+  }
+});
+document.getElementById('productivity-habit-list')?.addEventListener('click', (event) => {
+  const checkButton = event.target.closest('[data-habit-check]');
+  const deleteButton = event.target.closest('[data-habit-delete]');
+  if (checkButton) {
+    const habit = productivityHabits.find((item) => item.id === checkButton.dataset.habitCheck);
+    if (habit) {
+      habit.checks = habit.checks || [];
+      const today = productivityDateKey();
+      habit.checks = habit.checks.includes(today) ? habit.checks.filter((day) => day !== today) : [...habit.checks, today].sort();
+      saveProductivityHabits(); renderProductivity();
+    }
+  }
+  if (deleteButton) {
+    productivityHabits = productivityHabits.filter((item) => item.id !== deleteButton.dataset.habitDelete);
+    saveProductivityHabits(); renderProductivity();
+  }
+});
+document.getElementById('productivity-panel')?.addEventListener('click', (event) => {
+  if (event.target === productivityPanel) productivityPanel.hidden = true;
+});
