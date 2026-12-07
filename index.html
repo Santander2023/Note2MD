@@ -88,6 +88,18 @@
         <span>💾 Guardar versión</span>
         <button id="btn-save-version" class="pill-select" type="button">Crear versión</button>
       </div>
+      <div class="setting-row">
+        <span>🔐 Bloqueo de seguridad con PIN</span>
+        <button id="btn-manage-pin" class="pill-select" type="button">Configurar</button>
+      </div>
+      <div class="setting-row">
+        <span>☁️ Respaldo automático local</span>
+        <button id="btn-auto-backup" class="pill-select" type="button">Desactivar</button>
+      </div>
+      <div class="setting-row">
+        <span id="auto-backup-status">Copias locales protegidas</span>
+        <button id="btn-restore-auto-backup" class="pill-select" type="button">Restaurar copia</button>
+      </div>
       <div class="setting-row update-setting-row">
         <span>⬆️ Actualizaciones</span>
         <button id="btn-check-update" class="pill-select" type="button">Buscar actualización</button>
@@ -267,5 +279,14 @@
   </nav>
 
   <script type="module" src="app.bundle.js"></script>
+  <section id="pin-lock-screen" class="pin-lock-screen" hidden aria-modal="true" role="dialog" aria-labelledby="pin-lock-title">
+    <div class="pin-lock-card">
+      <div class="pin-lock-icon">🔐</div>
+      <h2 id="pin-lock-title">Note2MD bloqueado</h2>
+      <p>Introduce tu PIN para acceder a tus notas.</p>
+      <input id="pin-unlock-input" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="PIN de 4 a 8 dígitos" />
+      <button id="btn-pin-unlock" class="btn primary" type="button">Desbloquear</button>
+    </div>
+  </section>
 </body>
 </html>
