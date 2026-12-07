@@ -787,12 +787,54 @@ if (ocrButton && ocrInput) {
   });
 }
 
+
+function getEditorPlainText() { return (editor.innerText || '').trim(); }
+function insertPlainTextAsParagraphs(value) {
+  editor.innerHTML = escapeHTML(value).split(/\n{2,}/).map(part => '<p>' + part.replace(/\n/g, '<br>') + '</p>').join('') || '<p><br></p>';
+  updateAll();
+}
+document.getElementById('btn-proofread-local')?.addEventListener('click', () => {
+  editor.setAttribute('spellcheck', 'true'); editor.focus();
+  showToast('Corrector del teclado activado: revisa las palabras subrayadas.');
+});
+document.getElementById('btn-clean-writing')?.addEventListener('click', () => {
+  const text = getEditorPlainText(); if (!text) return showToast('La nota está vacía.');
+  const cleaned = text.replace(/[ \t]+/g, ' ').replace(/ +([,.;!?])/g, '$1').replace(/([.!?])([A-Za-zÁÉÍÓÚÑáéíóúñ])/g, '$1 $2').replace(/\n{3,}/g, '\n\n').trim();
+  if (cleaned === text) return showToast('No se encontraron ajustes sencillos.');
+  if (!confirm('Se corregirán espacios repetidos y puntuación básica. ¿Aplicar cambios?')) return;
+  insertPlainTextAsParagraphs(cleaned); showToast('Texto limpiado. Revisa el resultado.');
+});
+document.getElementById('btn-make-summary')?.addEventListener('click', () => {
+  const text = getEditorPlainText(); if (!text) return showToast('Escribe algo antes de resumir.');
+  const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const summary = sentences.length <= 3 ? text : sentences.slice(0, Math.max(2, Math.ceil(sentences.length * 0.3))).join(' ');
+  insertBlock('<h2>Resumen preliminar</h2><p>' + escapeHTML(summary) + '</p>');
+  showToast('Resumen preliminar insertado. Comprueba que conserve el sentido.');
+});
+
 // Temas visuales
 document.getElementById('theme-select').addEventListener('change', (e) => {
   document.documentElement.setAttribute('data-theme', e.target.value);
   localStorage.setItem('note2md_mobile_theme', e.target.value);
   showToast('🎨 Tema actualizado');
 });
+
+
+function applyPersonalization() {
+  const root=document.documentElement;
+  const fontSize=localStorage.getItem('note2md_font_size')||'16';
+  const accent=localStorage.getItem('note2md_accent_color')||'#7c83ff';
+  const lineHeight=localStorage.getItem('note2md_line_height')||'1.65';
+  root.style.setProperty('--note-font-size',fontSize+'px');
+  root.style.setProperty('--note-line-height',lineHeight);
+  root.style.setProperty('--primary',accent);
+  const f=document.getElementById('font-size-setting'),a=document.getElementById('accent-color-setting'),l=document.getElementById('line-spacing-setting');
+  if(f)f.value=fontSize;if(a)a.value=accent;if(l)l.value=lineHeight;
+}
+document.getElementById('font-size-setting')?.addEventListener('change',e=>{localStorage.setItem('note2md_font_size',e.target.value);applyPersonalization();});
+document.getElementById('accent-color-setting')?.addEventListener('input',e=>{localStorage.setItem('note2md_accent_color',e.target.value);applyPersonalization();});
+document.getElementById('line-spacing-setting')?.addEventListener('change',e=>{localStorage.setItem('note2md_line_height',e.target.value);applyPersonalization();});
+applyPersonalization();
 
 // Temporizador Pomodoro
 let timer = null;
