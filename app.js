@@ -160,7 +160,7 @@ function renderNotesList(filter = document.getElementById('search-notes')?.value
     title.textContent = `${note.favorite ? '★ ' : ''}${note.title || 'Sin título'}`;
     const date = document.createElement('div');
     date.className = 'note-item-date';
-    date.textContent = [note.folderPath ?? note.folder || 'Sin carpeta', (note.tags || []).map((tag) => `#${tag}`).join(' '), note.updatedAt || ''].filter(Boolean).join(' · ');
+    date.textContent = [(note.folderPath ?? note.folder ?? '') || 'Sin carpeta', (note.tags || []).map((tag) => `#${tag}`).join(' '), note.updatedAt || ''].filter(Boolean).join(' · ');
     details.append(title, date);
     li.appendChild(details);
 
