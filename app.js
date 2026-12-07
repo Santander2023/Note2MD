@@ -666,7 +666,7 @@ function updateAll() {
   const html = editor.innerHTML;
   const md = turndownService.turndown(html);
   markdownOutput.value = md;
-  const wikiMarkdown = md.replace(/\\[\\[([^\\]]+)\\]\\]/g, (match, title) => {
+  const wikiMarkdown = md.replace(/\[\[([^\]]+)\]\]/g, (match, title) => {
     const target = notes.find((note) => (note.title || '').trim().toLocaleLowerCase() === title.trim().toLocaleLowerCase());
     return target ? '<a href="#" class="note-wiki-link" data-note-id="' + Number(target.id) + '">' + escapeHTML(title.trim()) + '</a>' : '<span class="note-wiki-missing">' + escapeHTML(title.trim()) + '</span>';
   });
