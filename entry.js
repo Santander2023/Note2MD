@@ -34,7 +34,6 @@ window.Note2MDNative = {
       title: 'Note2MD tiene una actualización',
       body: versionName + ' está disponible. Abre Note2MD y entra en Configuración > Actualizaciones para instalarla.',
       schedule: { at: new Date(Date.now() + 800) },
-      smallIcon: 'ic_launcher'
     }] });
     return true;
   },
