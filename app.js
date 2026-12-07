@@ -35,8 +35,8 @@ let trashNotes = [];
 let noteVersions = [];
 try { trashNotes = JSON.parse(localStorage.getItem('note2md_mobile_trash') || '[]'); if (!Array.isArray(trashNotes)) trashNotes = []; } catch { trashNotes = []; }
 try { noteVersions = JSON.parse(localStorage.getItem('note2md_mobile_versions') || '[]'); if (!Array.isArray(noteVersions)) noteVersions = []; } catch { noteVersions = []; }
-function saveTrash() { localStorage.setItem('note2md_mobile_trash', JSON.stringify(trashNotes)); }
-function saveVersions() { localStorage.setItem('note2md_mobile_versions', JSON.stringify(noteVersions)); }
+function saveTrash() { localStorage.setItem('note2md_mobile_trash', JSON.stringify(trashNotes)); saveAutomaticBackup(); }
+function saveVersions() { localStorage.setItem('note2md_mobile_versions', JSON.stringify(noteVersions)); saveAutomaticBackup(); }
 function saveVersion(note, reason = 'Versión manual', force = false) {
   if (!note) return;
   const last = noteVersions.find((version) => version.noteId === note.id);
@@ -46,6 +46,110 @@ function saveVersion(note, reason = 'Versión manual', force = false) {
   noteVersions = noteVersions.filter((version) => version.noteId !== note.id || keepIds.has(version.id));
   saveVersions();
 }
+
+
+const AUTO_BACKUP_KEY = 'note2md_mobile_auto_backups';
+const AUTO_BACKUP_ENABLED_KEY = 'note2md_mobile_auto_backup_enabled';
+function saveAutomaticBackup(force = false) {
+  if (localStorage.getItem(AUTO_BACKUP_ENABLED_KEY) === 'false') return;
+  try {
+    const snapshots = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]');
+    const last = snapshots[0];
+    if (!force && last && Date.now() - Date.parse(last.savedAt) < 15 * 60 * 1000) return;
+    snapshots.unshift({
+      savedAt: new Date().toISOString(),
+      notes: JSON.parse(JSON.stringify(notes)),
+      trashNotes: JSON.parse(JSON.stringify(trashNotes)),
+      noteVersions: JSON.parse(JSON.stringify(noteVersions))
+    });
+    localStorage.setItem(AUTO_BACKUP_KEY, JSON.stringify(snapshots.slice(0, 10)));
+    const status = document.getElementById('auto-backup-status');
+    if (status) status.textContent = 'Último respaldo: ' + new Date().toLocaleString();
+  } catch (error) {
+    console.warn('No se pudo crear el respaldo automático local', error);
+    showToast('Almacenamiento lleno: exporta un respaldo manual');
+  }
+}
+
+
+const PIN_CONFIG_KEY = 'note2md_mobile_pin_config';
+const PIN_LOCK_KEY = 'note2md_mobile_pin_enabled';
+function bytesToBase64(bytes) { return btoa(String.fromCharCode(...new Uint8Array(bytes))); }
+async function hashPin(pin, salt) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, material, 256);
+  return bytesToBase64(bits);
+}
+async function verifyPin(pin) {
+  try {
+    const config = JSON.parse(localStorage.getItem(PIN_CONFIG_KEY) || 'null');
+    if (!config?.salt || !config?.hash) return false;
+    const salt = Uint8Array.from(atob(config.salt), (char) => char.charCodeAt(0));
+    return await hashPin(pin, salt) === config.hash;
+  } catch { return false; }
+}
+function showPinScreen() {
+  const screen = document.getElementById('pin-lock-screen');
+  if (screen) { screen.hidden = false; document.getElementById('pin-unlock-input')?.focus(); }
+}
+function hidePinScreen() {
+  const screen = document.getElementById('pin-lock-screen');
+  if (screen) screen.hidden = true;
+}
+async function setupPin() {
+  const first = prompt('Crea un PIN de 4 a 8 dígitos:');
+  if (first === null) return;
+  if (!/^\\d{4,8}$/.test(first)) return showToast('El PIN debe tener entre 4 y 8 dígitos');
+  const second = prompt('Repite el PIN para confirmarlo:');
+  if (first !== second) return showToast('Los PIN no coinciden');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const hash = await hashPin(first, salt);
+  localStorage.setItem(PIN_CONFIG_KEY, JSON.stringify({ salt: bytesToBase64(salt), hash, createdAt: new Date().toISOString() }));
+  localStorage.setItem(PIN_LOCK_KEY, 'true');
+  showPinScreen();
+  showToast('Bloqueo con PIN activado');
+}
+async function managePin() {
+  const enabled = localStorage.getItem(PIN_LOCK_KEY) === 'true';
+  if (!enabled) return setupPin();
+  const current = prompt('Introduce tu PIN actual para desactivar el bloqueo:');
+  if (current === null) return;
+  if (!await verifyPin(current)) return showToast('PIN incorrecto');
+  localStorage.removeItem(PIN_CONFIG_KEY);
+  localStorage.setItem(PIN_LOCK_KEY, 'false');
+  showToast('Bloqueo con PIN desactivado');
+}
+document.getElementById('btn-manage-pin')?.addEventListener('click', managePin);
+document.getElementById('btn-auto-backup')?.addEventListener('click', () => {
+  const enabled = localStorage.getItem(AUTO_BACKUP_ENABLED_KEY) !== 'false';
+  localStorage.setItem(AUTO_BACKUP_ENABLED_KEY, enabled ? 'false' : 'true');
+  if (!enabled) saveAutomaticBackup(true);
+  document.getElementById('btn-auto-backup').textContent = enabled ? 'Activar' : 'Desactivar';
+  showToast(enabled ? 'Respaldo automático pausado' : 'Respaldo automático activado');
+});
+document.getElementById('btn-restore-auto-backup')?.addEventListener('click', () => {
+  let snapshots = [];
+  try { snapshots = JSON.parse(localStorage.getItem(AUTO_BACKUP_KEY) || '[]'); } catch {}
+  if (!snapshots.length) return showToast('Todavía no hay respaldos automáticos');
+  const snapshot = snapshots[0];
+  if (!confirm('Se restaurará la copia automática del ' + new Date(snapshot.savedAt).toLocaleString() + '. Las notas actuales serán reemplazadas. ¿Continuar?')) return;
+  notes = Array.isArray(snapshot.notes) ? snapshot.notes : [];
+  trashNotes = Array.isArray(snapshot.trashNotes) ? snapshot.trashNotes : [];
+  noteVersions = Array.isArray(snapshot.noteVersions) ? snapshot.noteVersions : [];
+  saveTrash(); saveVersions(); saveNotes();
+  if (!notes.length) return showToast('El respaldo no contiene notas');
+  activeNoteId = notes[0].id; selectNote(activeNoteId); renderNotesList();
+  showToast('Respaldo automático restaurado');
+});
+document.getElementById('btn-pin-unlock')?.addEventListener('click', async () => {
+  const input = document.getElementById('pin-unlock-input');
+  if (!await verifyPin(input.value)) { input.value = ''; showToast('PIN incorrecto'); return; }
+  input.value = ''; hidePinScreen();
+});
+document.getElementById('pin-unlock-input')?.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') document.getElementById('btn-pin-unlock')?.click();
+});
+if (localStorage.getItem(PIN_LOCK_KEY) === 'true' && localStorage.getItem(PIN_CONFIG_KEY)) showPinScreen();
 
 // Elementos principales
 const swipeTrack = document.getElementById('swipe-track');
@@ -137,9 +241,12 @@ function openSheet(mode) {
 document.getElementById('fab-insert').addEventListener('click', () => openSheet('insert'));
 document.getElementById('btn-open-tools').addEventListener('click', () => openSheet('tools'));
 
+saveAutomaticBackup(true);
+
 // Gestión de múltiples notas
 function saveNotes() {
   localStorage.setItem('note2md_mobile_notes', JSON.stringify(notes));
+  saveAutomaticBackup();
   document.getElementById('save-badge').textContent = '● Guardado';
 }
 
