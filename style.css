@@ -755,6 +755,12 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 
 /* Etapa 2: papelera e historial */
 #btn-trash { margin-left:auto; white-space:nowrap; }
+.favorites-view-btn[aria-pressed="true"] {
+  color: var(--primary);
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+.favorites-view-btn[hidden] { display:none !important; }
 #btn-trash[hidden], #btn-new-folder[hidden], #folder-filter[hidden], #note-tags[hidden] { display:none !important; }
 .note-item-actions button { min-width:30px; min-height:30px; }
 .note-item-actions button[hidden] { display:none; }
