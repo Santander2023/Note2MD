@@ -19,7 +19,8 @@
     "turndown": "^7.2.0",
     "@capacitor/browser": "^7.0.2",
     "@capacitor/status-bar": "^7.0.2",
-    "jspdf": "^3.0.1"
+    "jspdf": "^3.0.1",
+    "docx": "^9.5.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
